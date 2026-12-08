@@ -205,7 +205,10 @@ function view(user) {
     if (stage.event && stage.event.question) stage.event.question.key = eventQ(st).a;
   }
   return {
-    user: { sid: user.sid, name: user.name, tester: isTester(user), guest: !!user.guest, perfectMode: !!user.perfectMode },
+    user: {
+      sid: user.sid, name: user.name, tester: isTester(user), guest: !!user.guest,
+      perfectMode: !!user.perfectMode, exploreMode: !!user.exploreMode,
+    },
     run: {
       id: run.id, round: run.round, introWatched: run.introWatched, introWatchedEver: run.introWatchedEver,
       rulesRead: run.rulesRead, stage: run.stage, finished: !!run.finishedAt,

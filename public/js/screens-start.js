@@ -28,6 +28,7 @@ register({
           ${CT().guestEnabled === false ? '' : html`
             <div class="login-divider"><span>或直接體驗</span></div>
             <div class="quick-login">
+              <button class="btn btn-primary btn-block explore" type="button" data-quick-mode="explore"><b>全覽模式</b><small>自由跳轉並查看所有畫面</small></button>
               <button class="btn btn-outline btn-block" type="button" data-quick-mode="guest"><b>訪客模式</b><small>免帳密，從頭遊玩</small></button>
               <button class="btn btn-orange btn-block" type="button" data-quick-mode="perfect"><b>滿分模式</b><small>直接查看滿分結算</small></button>
             </div>`}
@@ -68,7 +69,7 @@ register({
         buttons.forEach((button) => { button.disabled = true; });
         alert.hidden = true;
         const old = btn.innerHTML;
-        btn.textContent = mode === 'perfect' ? '建立滿分紀錄中…' : '進入訪客模式中…';
+        btn.textContent = mode === 'perfect' ? '建立滿分紀錄中…' : mode === 'explore' ? '開啟全覽工具中…' : '進入訪客模式中…';
         try {
           await api('/api/guest-login', { mode });
           go(mode === 'perfect' ? 'final' : resumeScreen());

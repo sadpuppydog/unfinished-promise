@@ -219,6 +219,7 @@ p { margin: 0; line-height: 1.7; }
 .login-divider::before, .login-divider::after { content: ''; height: 1px; background: var(--line); flex: 1; }
 .quick-login { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .quick-login .btn { min-height: 64px; display: grid; gap: 3px; padding: 10px 8px; }
+.quick-login .explore { grid-column: 1 / -1; min-height: 58px; }
 .quick-login .btn b { font-size: 15px; }
 .quick-login .btn small { font-size: 11px; font-weight: 400; opacity: .82; }
 

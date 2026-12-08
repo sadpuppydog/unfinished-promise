@@ -88,10 +88,11 @@ function createGuestUser(mode) {
   pruneGuestData();
   const id = db.nextId('u');
   const perfectMode = mode === 'perfect';
+  const exploreMode = mode === 'explore';
   const suffix = crypto.randomBytes(4).toString('hex');
   const user = {
-    id, sid: `guest-${suffix}`, name: perfectMode ? '滿分體驗者' : '訪客調查員',
-    guest: true, perfectMode, createdAt: Date.now(), runs: [],
+    id, sid: `guest-${suffix}`, name: perfectMode ? '滿分體驗者' : exploreMode ? '全覽體驗者' : '訪客調查員',
+    guest: true, perfectMode, exploreMode, tester: exploreMode, createdAt: Date.now(), runs: [],
   };
   db.data.users[id] = user;
   if (perfectMode) game.createPerfectRun(user); else game.newRun(user);
@@ -142,7 +143,7 @@ const routes = {
   },
   'POST /api/guest-login': async (req, res, body) => {
     if (process.env.NO_GUEST === '1') return send(res, 403, { error: 'disabled', message: '訪客模式目前未開放。' });
-    const mode = body.mode === 'perfect' ? 'perfect' : 'guest';
+    const mode = ['guest', 'perfect', 'explore'].includes(body.mode) ? body.mode : 'guest';
     const user = createGuestUser(mode);
     startSession(req, res, user, 12 * 60 * 60);
   },
