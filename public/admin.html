@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理者後台｜未完成的約定</title>
+<style>
+  :root { --ink:#454364; --paper:#f6f1e8; --line:#cfc6b7; --ng:#c4541a; --ok:#3f5f86; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif; background: #ece5d8; color: #3b3956; }
+  header { background: var(--ink); color: #fff; padding: 14px 24px; display: flex; align-items: center; gap: 16px; }
+  header h1 { font-size: 20px; margin: 0; } header .sp { flex: 1; }
+  main { max-width: 1200px; margin: 20px auto; padding: 0 16px; display: grid; gap: 18px; }
+  section { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  button, .btn { background: var(--ink); color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+  button.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); }
+  button.danger { background: var(--ng); }
+  input, textarea { font: inherit; border: 1.5px solid var(--line); border-radius: 6px; padding: 8px 10px; background: #fff; }
+  textarea { width: 100%; min-height: 120px; font-family: ui-monospace, monospace; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #e5ddcf; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .msg { margin-top: 8px; font-size: 14px; white-space: pre-wrap; }
+  .ok { color: var(--ok); } .err { color: var(--ng); }
+  .muted { color: #7d7891; font-size: 13px; }
+  .pill { display: inline-block; background: #e5ddcf; border-radius: 99px; padding: 1px 8px; font-size: 12px; margin: 1px; }
+  #login { max-width: 420px; margin: 80px auto; }
+</style>
+</head>
+<body>
+<header><h1>未完成的約定・管理者後台</h1><span class="sp"></span><span id="aiStat" class="muted" style="color:#ddd"></span><button class="ghost" id="logout" hidden>登出</button></header>
+
+<section id="login">
+  <h2>輸入管理密碼</h2>
+  <p class="muted">密碼為伺服器環境變數 ADMIN_PASSWORD 的值。</p>
+  <form class="row" id="loginForm"><input type="password" id="key" placeholder="管理密碼" autocomplete="current-password" style="flex:1"><button>進入</button></form>
+  <div class="msg err" id="loginMsg"></div>
+</section>
+
+<main id="app" hidden>
+  <section>
+    <h2>批次建立學生帳號</h2>
+    <p class="muted">「全開模式」可讓該帳號跳到任何畫面、調整分數、看到正解並留下修改意見，供老師或企劃檢查用，請勿開給學生。</p>
+    <p class="muted">每行一位：<b>學號,密碼,調查員名稱</b>（名稱可省略，預設用學號）。可直接從 Excel 複製貼上（以逗號或 Tab 分隔）。</p>
+    <textarea id="bulk" placeholder="110001,pass1234,小明&#10;110002,pass5678,小華"></textarea>
+    <div class="row" style="margin-top:10px"><button id="addBtn">建立帳號</button><span class="msg" id="addMsg"></span></div>
+  </section>
+  <section>
+    <div class="row" style="justify-content:space-between"><h2>學生與學習紀錄（<span id="count">0</span> 人）</h2>
+      <div class="row"><button class="ghost" data-csv="records.csv">下載學習紀錄 CSV</button><button class="ghost" data-csv="ai-logs.csv">下載 AI 提問紀錄 CSV</button><button class="ghost" data-csv="review-notes.csv">下載修改意見 CSV</button><button class="ghost" id="reload">重新整理</button></div></div>
+    <table><thead><tr><th>學號</th><th>名稱</th><th>最近登入</th><th>各輪成績（學習分數／遊戲分數・星級）</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table>
+  </section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let KEY = '';
+try { KEY = sessionStorage.getItem('upAdminKey') || ''; } catch {}
+async function call(path, body) {
+  const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'x-admin-key': KEY, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  if (path.endsWith('.csv') && r.ok) return r.blob();
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.message || r.status);
+  return j;
+}
+async function load() {
+  try {
+    const d = await call('/api/admin/users');
+    $('#login').hidden = true; $('#app').hidden = false; $('#logout').hidden = false;
+    $('#aiStat').textContent = 'AI 金鑰：' + Object.entries(d.aiConfigured).map(([k, v]) => `${k} ${v ? '✓' : '✗'}`).join('　');
+    $('#count').textContent = d.users.length;
+    $('#rows').innerHTML = d.users.map((u) => `<tr>
+      <td>${esc(u.sid)}</td><td>${esc(u.name)}</td><td>${u.lastLogin ? new Date(u.lastLogin).toLocaleString() : '—'}</td>
+      <td>${u.runs.map((r) => `<div>第 ${r.round} 輪：${r.stages.map((s) => s ? `第${s.no}關 ${s.learning}／${s.gameScore ?? '—'}${s.settled ? '' : '（進行中）'}` : '').filter(Boolean).join('・')}${r.finishedAt ? ` <span class="pill">${'★'.repeat(r.stars)}</span>` : ''}</div>`).join('') || '<span class="muted">尚未遊玩</span>'}</td>
+      <td class="row"><label class="muted"><input type="checkbox" data-tester="${esc(u.sid)}" ${u.tester ? 'checked' : ''}> 全開模式</label><button class="ghost" data-pw="${esc(u.sid)}">重設密碼</button><button class="danger" data-del="${esc(u.sid)}">刪除</button></td></tr>`).join('');
+  } catch (e) {
+    $('#login').hidden = false; $('#app').hidden = true;
+    if (KEY) $('#loginMsg').textContent = e.message;
+  }
+}
+$('#loginForm').onsubmit = (e) => { e.preventDefault(); KEY = $('#key').value; try { sessionStorage.setItem('upAdminKey', KEY); } catch {} load(); };
+$('#logout').onclick = () => { KEY = ''; try { sessionStorage.removeItem('upAdminKey'); } catch {} location.reload(); };
+$('#reload').onclick = load;
+$('#addBtn').onclick = async () => {
+  const users = $('#bulk').value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => { const [sid, password, name] = l.split(/[,\t]/).map((s) => s.trim()); return { sid, password, name }; });
+  if (!users.length) return;
+  try {
+    const r = await call('/api/admin/users', { users });
+    $('#addMsg').className = 'msg ' + (r.errors.length ? 'err' : 'ok');
+    $('#addMsg').textContent = `已建立 ${r.created.length} 位。` + (r.errors.length ? '\n' + r.errors.join('\n') : '');
+    if (!r.errors.length) $('#bulk').value = '';
+    load();
+  } catch (e) { $('#addMsg').className = 'msg err'; $('#addMsg').textContent = e.message; }
+};
+document.addEventListener('change', async (e) => {
+  const sid = e.target.dataset.tester;
+  if (sid) await call('/api/admin/tester', { sid, on: e.target.checked });
+});
+document.addEventListener('click', async (e) => {
+  const pw = e.target.dataset.pw, del = e.target.dataset.del, csv = e.target.dataset.csv;
+  if (pw) { const p = prompt(`輸入 ${pw} 的新密碼`); if (p) { await call('/api/admin/password', { sid: pw, password: p }); alert('已重設'); } }
+  if (del && confirm(`確定刪除 ${del} 與他的所有紀錄？此動作無法復原。`)) { await call('/api/admin/delete', { sid: del }); load(); }
+  if (csv) { const b = await call('/api/admin/export/' + csv); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = csv; a.click(); }
+});
+if (KEY) load();
+</script>
+</body>
+</html>

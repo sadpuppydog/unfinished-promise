@@ -1,0 +1,19 @@
+services:
+  unfinished-promise:
+    build: .
+    container_name: unfinished-promise
+    restart: unless-stopped
+    ports:
+      - "8080:8080"              # 左邊是對外的埠號，8080 被占用可改成 8081 等
+    environment:
+      PORT: "8080"
+      ADMIN_PASSWORD: "請改成你的管理密碼"   # 管理頁 /admin 的密碼
+      # 正式給學生使用時，把下一行前面的 # 拿掉，就不會建立 demo 示範帳號
+      # NO_DEMO: "1"
+      # AI 金鑰（沒有可留空，會改用離線提示）
+      OPENAI_API_KEY: ""
+      GEMINI_API_KEY: ""
+      ANTHROPIC_API_KEY: ""
+    volumes:
+      - ./data:/data             # 帳號與學習紀錄（請定期備份這個資料夾）
+      - ./public/media:/media    # 影片
