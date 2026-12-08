@@ -205,7 +205,7 @@ function view(user) {
     if (stage.event && stage.event.question) stage.event.question.key = eventQ(st).a;
   }
   return {
-    user: { sid: user.sid, name: user.name, tester: isTester(user) },
+    user: { sid: user.sid, name: user.name, tester: isTester(user), guest: !!user.guest, perfectMode: !!user.perfectMode },
     run: {
       id: run.id, round: run.round, introWatched: run.introWatched, introWatchedEver: run.introWatchedEver,
       rulesRead: run.rulesRead, stage: run.stage, finished: !!run.finishedAt,
@@ -588,6 +588,38 @@ function fakeSettled(no, opt = {}) {
   st.gameScore = baseScore(st.clueCount) + (correct ? 200 : 0);
   return st;
 }
+
+// 訪客「滿分模式」：建立一筆兩關都完整答對的結算紀錄。
+// 22 個一般格 × 100 + 3 個事件格 × 200 + 12 條 Bingo × 150 = 4,600。
+function perfectStage(no) {
+  const st = newStage(no);
+  for (const c of Object.values(st.cells)) { c.st = 'done'; c.q = 3; }
+  st.lines = LINES.map((line) => line.id);
+  const learning = Object.values(CELL).reduce((sum, cell) => sum + (cell.kind === 'event' ? R.learn.event : R.learn.cell), 0) + LINES.length * R.learn.line;
+  const coins = Object.values(CELL).reduce((sum, cell) => sum + (cell.kind === 'event' ? R.coins.eventWin : R.coins.cell), 0);
+  Object.assign(st, {
+    phase: 'settled', clueCount: 1, learning, coins, assist: R.assistStart,
+    notes: [1, 2, 3], truthWatched: true, settled: true, settledAt: Date.now(),
+    outcome: 'reason', remedial: null, aiUses: 0, hintUses: 0, aiAsks: 0,
+  });
+  const answer = C.STAGES[no].answer;
+  st.reason = { choice: answer, correct: true, at: Date.now() };
+  st.gameScore = baseScore(st.clueCount) + 200;
+  return st;
+}
+
+function createPerfectRun(user) {
+  const run = newRun(user);
+  const now = Date.now();
+  Object.assign(run, {
+    introWatchedEver: true, introWatched: true, rulesRead: true,
+    stage: 2, finishedAt: now, mode: 'perfect',
+  });
+  run.stages[1] = perfectStage(1);
+  run.stages[2] = perfectStage(2);
+  db.save();
+  return run;
+}
 function devOp(user, run, body) {
   const op = body.op;
   let st = run.stages[run.stage];
@@ -726,4 +758,4 @@ function recordAsk(st, c, model) {
   return c.aiAsk[c.q][model];
 }
 
-module.exports = { act, view, aiContext, recordAsk, runSummary, GameError, newRun, CELL, LINES, isTester };
+module.exports = { act, view, aiContext, recordAsk, runSummary, GameError, newRun, createPerfectRun, CELL, LINES, isTester };

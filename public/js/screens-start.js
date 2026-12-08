@@ -25,6 +25,12 @@ register({
             <input id="pw" name="password" type="password" autocomplete="current-password" placeholder="輸入密碼">
             <small class="field-err">請輸入密碼</small></label>
           <button class="btn btn-primary btn-block btn-lg" id="loginBtn" type="submit">登入</button>
+          ${CT().guestEnabled === false ? '' : html`
+            <div class="login-divider"><span>或直接體驗</span></div>
+            <div class="quick-login">
+              <button class="btn btn-outline btn-block" type="button" data-quick-mode="guest"><b>訪客模式</b><small>免帳密，從頭遊玩</small></button>
+              <button class="btn btn-orange btn-block" type="button" data-quick-mode="perfect"><b>滿分模式</b><small>直接查看滿分結算</small></button>
+            </div>`}
           <p class="login-help">帳號由老師（管理者）設定。忘記密碼請洽老師重設。</p>
         </form>
       </div>`,
@@ -56,6 +62,23 @@ register({
           } else { alert.textContent = err.message; alert.hidden = false; }
         }
       });
+      root.querySelectorAll('[data-quick-mode]').forEach((btn) => btn.addEventListener('click', async () => {
+        const mode = btn.dataset.quickMode;
+        const buttons = root.querySelectorAll('button');
+        buttons.forEach((button) => { button.disabled = true; });
+        alert.hidden = true;
+        const old = btn.innerHTML;
+        btn.textContent = mode === 'perfect' ? '建立滿分紀錄中…' : '進入訪客模式中…';
+        try {
+          await api('/api/guest-login', { mode });
+          go(mode === 'perfect' ? 'final' : resumeScreen());
+          import('./devtools.js').then((m) => m.renderDev());
+        } catch (err) {
+          buttons.forEach((button) => { button.disabled = false; });
+          btn.innerHTML = old;
+          alert.textContent = err.message; alert.hidden = false;
+        }
+      }));
       setTimeout(() => form.sid.focus(), 50);
     },
   },

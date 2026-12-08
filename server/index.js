@@ -74,6 +74,39 @@ function createUser({ sid, password, name }) {
   db.save();
   return db.data.users[id];
 }
+function pruneGuestData() {
+  const now = Date.now();
+  for (const [token, session] of Object.entries(db.data.sessions)) if (session.exp < now) delete db.data.sessions[token];
+  const active = new Set(Object.values(db.data.sessions).map((session) => session.userId));
+  for (const [id, user] of Object.entries(db.data.users)) {
+    if (!user.guest || active.has(id) || now - user.createdAt < 864e5) continue;
+    for (const runId of user.runs || []) delete db.data.runs[runId];
+    delete db.data.users[id];
+  }
+}
+function createGuestUser(mode) {
+  pruneGuestData();
+  const id = db.nextId('u');
+  const perfectMode = mode === 'perfect';
+  const suffix = crypto.randomBytes(4).toString('hex');
+  const user = {
+    id, sid: `guest-${suffix}`, name: perfectMode ? '滿分體驗者' : '訪客調查員',
+    guest: true, perfectMode, createdAt: Date.now(), runs: [],
+  };
+  db.data.users[id] = user;
+  if (perfectMode) game.createPerfectRun(user); else game.newRun(user);
+  db.save();
+  return user;
+}
+function startSession(req, res, user, maxAge = SESSION_DAYS * 86400) {
+  const token = crypto.randomBytes(32).toString('hex');
+  db.data.sessions[token] = { userId: user.id, exp: Date.now() + maxAge * 1000 };
+  pruneGuestData();
+  user.lastLogin = Date.now(); db.save();
+  send(res, 200, { ok: true, state: game.view(user) }, {
+    'set-cookie': `up_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`,
+  });
+}
 const isAdmin = (req) => ADMIN_PASSWORD && req.headers['x-admin-key'] &&
   crypto.timingSafeEqual(crypto.createHash('sha256').update(String(req.headers['x-admin-key'])).digest(), crypto.createHash('sha256').update(ADMIN_PASSWORD).digest());
 
@@ -105,13 +138,13 @@ const routes = {
       attempts.get(sid.toLowerCase()).push(Date.now());
       return send(res, 401, { error: 'invalid', message: '學號或密碼錯誤' });
     }
-    const token = crypto.randomBytes(32).toString('hex');
-    db.data.sessions[token] = { userId: user.id, exp: Date.now() + SESSION_DAYS * 864e5 };
-    for (const [t, s] of Object.entries(db.data.sessions)) if (s.exp < Date.now()) delete db.data.sessions[t];
-    user.lastLogin = Date.now(); db.save();
-    send(res, 200, { ok: true, state: game.view(user) }, {
-      'set-cookie': `up_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`,
-    });
+    startSession(req, res, user);
+  },
+  'POST /api/guest-login': async (req, res, body) => {
+    if (process.env.NO_GUEST === '1') return send(res, 403, { error: 'disabled', message: '訪客模式目前未開放。' });
+    const mode = body.mode === 'perfect' ? 'perfect' : 'guest';
+    const user = createGuestUser(mode);
+    startSession(req, res, user, 12 * 60 * 60);
   },
   'POST /api/logout': async (req, res) => {
     const t = cookies(req).up_session; if (t) { delete db.data.sessions[t]; db.save(); }
@@ -242,6 +275,7 @@ function publicContent() {
   };
   return {
     board: C.BOARD, items: C.ITEMS, story: C.STORY, intro: C.INTRO, rules: C.RULES,
+    guestEnabled: process.env.NO_GUEST !== '1',
     stages: { 1: strip(C.STAGES[1]), 2: strip(C.STAGES[2]) },
     events: Object.fromEntries([1, 2].map((no) => [no, Object.fromEntries(Object.entries(C.EVENTS[no]).map(([k, e]) => [k, {
       no: e.no, title: e.title, mode: e.mode, modeName: e.modeName, special: e.special, desc: e.desc, instruction: e.instruction,
@@ -304,7 +338,7 @@ const server = http.createServer(async (req, res) => {
       if (!isAdmin(req)) return send(res, 401, { message: '管理密碼錯誤' });
       return await handler(req, res, body);
     }
-    const open = ['POST /api/login', 'POST /api/logout', 'GET /api/content', 'GET /api/media'];
+    const open = ['POST /api/login', 'POST /api/guest-login', 'POST /api/logout', 'GET /api/content', 'GET /api/media'];
     let user = null;
     if (!open.includes(key)) {
       user = sessionUser(req);

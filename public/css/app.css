@@ -215,6 +215,12 @@ p { margin: 0; line-height: 1.7; }
 .field.err .field-err { display: block; }
 .form-alert { background: #fbe3d1; color: var(--orange-t); border: 1px solid var(--event-line); border-radius: 4px; padding: 10px 12px; font-weight: 700; font-size: 14px; }
 .login-help { font-size: 13px; color: var(--ink-2); text-align: center; }
+.login-divider { display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: 12px; }
+.login-divider::before, .login-divider::after { content: ''; height: 1px; background: var(--line); flex: 1; }
+.quick-login { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.quick-login .btn { min-height: 64px; display: grid; gap: 3px; padding: 10px 8px; }
+.quick-login .btn b { font-size: 15px; }
+.quick-login .btn small { font-size: 11px; font-weight: 400; opacity: .82; }
 
 /* ---------- 首頁 ---------- */
 .home { position: absolute; inset: 0; padding: 30px 56px; }
