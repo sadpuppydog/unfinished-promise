@@ -82,6 +82,19 @@ function newRun(user) {
   db.save();
   return run;
 }
+function createExploreRun(user) {
+  const run = newRun(user);
+  Object.assign(run, { introWatchedEver: true, introWatched: true, rulesRead: true, stage: 1, mode: 'explore' });
+  run.stages[2] = newStage(2);
+  for (const st of [run.stages[1], run.stages[2]]) {
+    Object.assign(st, {
+      learning: R.reasonAt, coins: 999, assist: R.assistStart,
+      items: { magnifier: 9, ticket: 9, musicbox: 9 }, notes: [1, 2, 3],
+    });
+  }
+  db.save();
+  return run;
+}
 function currentRun(user) {
   const r = user.currentRun && db.data.runs[user.currentRun];
   if (r) for (const st of [r.stages[1], r.stages[2]]) if (st) for (const c of Object.values(st.cells)) { // 舊存檔相容
@@ -277,6 +290,14 @@ function act(user, body) {
   const cellOf = (id) => { const c = st && st.cells[id]; if (!c) fail('bad_cell', '找不到這一格。'); return c; };
 
   switch (type) {
+    case 'explore_stage': {
+      if (!user.exploreMode) fail('forbidden', '這個帳號沒有開啟全覽模式。');
+      const no = Number(body.no);
+      if (no !== 1 && no !== 2) fail('bad_input', '找不到這個關卡。');
+      if (st && st.event && st.event.phase === 'play') fail('event_locked', '請先結束目前的事件挑戰。');
+      run.stage = no;
+      break;
+    }
     case 'intro_done': run.introWatched = true; run.introWatchedEver = true; break;
     case 'rules_done': run.rulesRead = true; break;
 
@@ -761,4 +782,4 @@ function recordAsk(st, c, model) {
   return c.aiAsk[c.q][model];
 }
 
-module.exports = { act, view, aiContext, recordAsk, runSummary, GameError, newRun, createPerfectRun, CELL, LINES, isTester };
+module.exports = { act, view, aiContext, recordAsk, runSummary, GameError, newRun, createPerfectRun, createExploreRun, CELL, LINES, isTester };

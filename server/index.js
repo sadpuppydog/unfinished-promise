@@ -92,10 +92,10 @@ function createGuestUser(mode) {
   const suffix = crypto.randomBytes(4).toString('hex');
   const user = {
     id, sid: `guest-${suffix}`, name: perfectMode ? '滿分體驗者' : exploreMode ? '全覽體驗者' : '訪客調查員',
-    guest: true, perfectMode, exploreMode, tester: exploreMode, createdAt: Date.now(), runs: [],
+    guest: true, perfectMode, exploreMode, tester: false, createdAt: Date.now(), runs: [],
   };
   db.data.users[id] = user;
-  if (perfectMode) game.createPerfectRun(user); else game.newRun(user);
+  if (perfectMode) game.createPerfectRun(user); else if (exploreMode) game.createExploreRun(user); else game.newRun(user);
   db.save();
   return user;
 }

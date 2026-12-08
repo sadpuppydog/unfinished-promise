@@ -89,7 +89,8 @@ register({
     render() {
       const { run, user } = app.state;
       const s1 = run.stage1; const s2 = run.stage2;
-      const first = !(run.introWatched && run.rulesRead);
+      const explore = user.exploreMode;
+      const first = !explore && !(run.introWatched && run.rulesRead);
       const next = first ? 0 : !s1.settled ? 1 : !(s2 && s2.settled) ? 2 : 0;
       return html`
         <div class="home">
@@ -98,7 +99,11 @@ register({
           </header>
           <section class="home-left">
             <h1 class="home-title">二十年前的失蹤<br>真相藏在 Bingo 盤中</h1>
-            ${first ? html`
+            ${explore ? html`
+              <div class="next-tag">全覽模式・兩關皆已解鎖</div>
+              <p class="home-sub">直接從右側選擇想查看的關卡；進關後所有線索、道具與推理功能都可使用。</p>
+              <button class="btn btn-outline btn-lg btn-block mt8" data-on="rewatch">${icon('play')} 查看開場影片與規則</button>`
+            : first ? html`
               <div class="next-tag">初次調查・從這裡開始 ↓</div>
               <button class="btn btn-orange btn-xl btn-block" data-on="startIntro">${icon('play')} 開始調查（播放開場影片）</button>`
             : run.finished ? html`
@@ -111,8 +116,8 @@ register({
               <button class="btn btn-outline btn-lg btn-block" data-on="rewatch">${icon('play')} 重看開場影片與規則</button>`}
           </section>
           <section class="home-cards">
-            ${stageCard(1, s1, first, next === 1)}
-            ${stageCard(2, s2, !s1.settled, next === 2)}
+            ${stageCard(1, s1, explore ? false : first, explore ? false : next === 1)}
+            ${stageCard(2, s2, explore ? false : !s1.settled, explore ? false : next === 2)}
           </section>
         </div>`;
     },
@@ -125,7 +130,11 @@ register({
         onOk: async () => { await tryAct('replay'); go('intro', { first: true }); },
       }),
       records: () => go('records', { from: 'home' }),
-      enter: (no) => enterStage(Number(no)),
+      enter: async (no) => {
+        no = Number(no);
+        if (app.state.user.exploreMode) await tryAct('explore_stage', { no });
+        enterStage(no);
+      },
       review: (no) => go('settle', { stage: Number(no), review: true }),
     },
   },
