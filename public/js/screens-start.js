@@ -157,8 +157,24 @@ register({
   },
   // ================= 02a-2 開場影片回顧 =================
   introReview: {
-    render: () => videoReview({ poster: CT().intro.poster, text: CT().story.background, btn: '閱讀遊戲規則 ›' }),
-    on: { replay: () => go('intro', { review: true }), next: () => go('rules', {}) },
+    render: (p) => videoReview({
+      poster: CT().intro.poster,
+      video: 'intro',
+      frame: 3,
+      text: CT().story.background,
+      btn: p.back === 'board' ? '返回 Bingo 盤面 ›' : '閱讀遊戲規則 ›',
+    }),
+    mount(root) {
+      const video = root.querySelector('.vr-frame');
+      if (!video) return;
+      const seekToFrame = () => { video.currentTime = Number(video.dataset.frame || 0); };
+      if (video.readyState >= 1) seekToFrame();
+      else video.addEventListener('loadedmetadata', seekToFrame, { once: true });
+    },
+    on: {
+      replay: () => go('intro', { ...app.screen.params, review: true }),
+      next: () => go(app.screen.params.back === 'board' ? 'board' : 'rules', {}),
+    },
   },
 
   // ================= 03 遊戲規則 / 03-2 評分標準 =================
@@ -319,14 +335,16 @@ register({
 // ---------- 共用 ----------
 async function afterIntro(p) {
   if (!app.state.run.introWatched) await act('intro_done');
-  if (p.back === 'board') return go('board'); // 從故事回顧重看：看完直接回盤面
+  // 從故事回顧重看時也先顯示播放完成頁，讓使用者自行選擇重播或返回。
   go('introReview', p);
 }
 
 // 影片回顧（開場、真相共用）
-export function videoReview({ poster, text, btn }) {
+export function videoReview({ poster, video, frame = 0, text, btn }) {
   return html`<div class="vreview">
-    <div class="vr-media"><img src="/assets/${poster}" alt=""><div class="vr-done">影片播放完畢</div>
+    <div class="vr-media">${video && app.media[video]
+      ? html`<video class="vr-frame" src="/media/${video}.mp4" data-frame="${frame}" muted playsinline preload="auto"></video>`
+      : html`<img src="/assets/${poster}" alt="">`}<div class="vr-done">影片播放完畢</div>
       <button class="vr-replay" data-on="replay">${icon('play')}<span>再看一次</span></button></div>
     <div class="vr-foot"><p>${text}</p><button class="btn btn-primary btn-lg" data-on="next">${btn}</button></div>
   </div>`;

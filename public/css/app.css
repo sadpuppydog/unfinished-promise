@@ -277,7 +277,7 @@ p { margin: 0; line-height: 1.7; }
 /* 影片回顧（開場、真相共用） */
 .vreview { position: absolute; left: 24px; right: 24px; top: 14px; bottom: 14px; padding: 22px 24px; background: var(--paper); border-radius: 4px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 22px; }
 .vr-media { position: relative; height: 496px; border-radius: 2px; overflow: hidden; background: #000; flex: none; }
-.vr-media img { width: 100%; height: 100%; object-fit: cover; }
+.vr-media img, .vr-media video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .vr-done { position: absolute; top: 14px; right: 16px; color: #fff; font-size: 13px; border: 1px solid rgba(255, 255, 255, .8); background: rgba(0, 0, 0, .3); border-radius: 99px; padding: 3px 12px; }
 .vr-replay { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: none; border: 0; color: #fff; display: flex; align-items: center; gap: 14px; font-size: 22px; font-weight: 700; text-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
 .vr-replay .ic { width: 78px; height: 78px; background: rgba(255, 255, 255, .95); color: var(--ink); border-radius: 50%; padding: 22px 20px 22px 26px; }

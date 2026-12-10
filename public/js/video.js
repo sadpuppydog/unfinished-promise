@@ -43,6 +43,8 @@ export function mountPlayer({ duration, beats = [], seekable = false, autoplay =
   if (!seekable) track.classList.add('locked');
 
   function draw() {
+    // 真實影片可能被瀏覽器、鍵盤或原生媒體控制暫停；畫面狀態要以影片本身為準。
+    if (video) playing = !video.paused && !video.ended;
     const cur = video ? video.currentTime : t;
     const d = video ? (video.duration || dur) : dur;
     const p = Math.min(1, cur / d || 0);
@@ -72,12 +74,12 @@ export function mountPlayer({ duration, beats = [], seekable = false, autoplay =
     if (ended && seekable) { t = 0; if (video) video.currentTime = 0; ended = false; }
     if (ended) return;
     playing = true; last = performance.now();
-    if (video) video.play().catch(() => { playing = false; draw(); });
+    if (video) video.play().then(draw).catch(() => { playing = false; draw(); });
     raf = requestAnimationFrame(tick);
   }
   function pause() { playing = false; cancelAnimationFrame(raf); if (video) video.pause(); draw(); }
   function finish() { playing = false; ended = true; cancelAnimationFrame(raf); draw(); el.classList.add('ended'); onEnd && onEnd(); }
-  const toggle = () => (playing ? pause() : play());
+  const toggle = () => (video ? (video.paused ? play() : pause()) : (playing ? pause() : play()));
   playBtn.onclick = toggle; big.onclick = toggle;
   (video || el.querySelector('.pv-sim')).onclick = toggle;
   el.querySelector('#pvVol').onclick = (e) => {
@@ -106,6 +108,8 @@ export function mountPlayer({ duration, beats = [], seekable = false, autoplay =
     });
     video.addEventListener('loadedmetadata', () => { dur = video.duration; draw(); });
     if (app.fast) { video.playbackRate = 10; video.muted = true; } // 檢查用 10 倍速
+    video.addEventListener('play', () => { playing = true; draw(); });
+    video.addEventListener('pause', () => { playing = false; draw(); });
     video.addEventListener('ended', finish);
     // 防止用鍵盤或其他方式快轉
     video.addEventListener('seeking', () => { if (!seekable && video.currentTime > maxSeen + 0.5) video.currentTime = maxSeen; });
