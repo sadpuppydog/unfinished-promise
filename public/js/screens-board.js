@@ -385,7 +385,10 @@ export async function startAI(model, confirm) {
   go('aiChat', { model });
 }
 const aiCost = (ms) => 5 * Math.max(1, Math.ceil(ms / 180000));
-const pendingAiCost = (a, ms) => a.otherCost + aiCost(ms) - a.priorCost;
+function pendingAiCost(a, ms) {
+  const cost = a.otherCost + aiCost(ms) - a.priorCost;
+  return Number.isFinite(cost) ? cost : '?';
+}
 let aiTimer = 0;
 register({
   aiChat: {
