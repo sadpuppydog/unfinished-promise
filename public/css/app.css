@@ -482,7 +482,7 @@ p { margin: 0; line-height: 1.7; }
 .rv-list small { color: var(--ink-2); } .rv-list p { font-size: 18px; color: var(--ink); }
 .folder-head { position: absolute; left: 28px; right: 40px; top: 24px; display: flex; align-items: center; gap: 22px; }
 .folder-head h2 { font-size: 26px; font-weight: 400; } .folder-head .count { margin-left: auto; font-family: var(--f-head); font-size: 20px; color: var(--ink); }
-.folder-grid { position: absolute; left: 28px; right: 28px; top: 94px; bottom: 22px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; align-items: start; }
+.folder-grid { position: absolute; left: 28px; right: 28px; top: 94px; bottom: 22px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; grid-auto-rows: 470px; align-content: center; }
 .folder-grid.n1 { grid-template-columns: 236px; justify-content: center; } .folder-grid.n2 { grid-template-columns: repeat(2, 236px); justify-content: center; }
 .folder-grid.n3 { grid-template-columns: repeat(3, 236px); justify-content: center; } .folder-grid.n4 { grid-template-columns: repeat(4, 236px); justify-content: center; }
 .fcard { background: var(--paper); border: 1px solid var(--line-2); border-radius: 3px; box-shadow: var(--shadow); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
