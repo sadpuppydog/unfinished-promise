@@ -433,7 +433,8 @@ export function rulesModal(page = 1) {
     modal(rulesPanel(html`<span class="rules-actions"><button class="btn btn-outline btn-lg" data-on="closeModal">返回遊戲</button>
       <button class="btn btn-primary btn-lg" data-on="next">下一頁：評分標準 ${icon('arrowR')}</button></span>`), { cls: 'bare', handlers });
   } else {
-    modal(scoringPanel(html`<span></span><button class="btn btn-primary btn-lg" data-on="prev">返回遊戲規則</button>`), { cls: 'bare', handlers });
+    modal(scoringPanel(html`<span class="rules-actions"><button class="btn btn-outline btn-lg" data-on="prev">上一頁：遊戲規則</button>
+      <button class="btn btn-primary btn-lg" data-on="closeModal">返回遊戲</button></span>`), { cls: 'bare', handlers });
   }
 }
 // 避免未使用警告
