@@ -250,19 +250,31 @@ function eventQuestionView(st) {
 }
 
 // ---------- AI 計時扣分 ----------
-// 依累計使用時間扣協助分數：3 分鐘內 5 分，之後每多 3 分鐘再加 5 分；每個 AI 分開計算；作答結束後才扣。
-function aiCost(ms) { return ms > 0 ? R.aiBlockCost * Math.max(1, Math.ceil(ms / R.aiBlockMs)) : 0; }
+// 同一格內各模型跨小題累計，每題作答後只扣新增的費用。
+function aiCost(ms) { return ms == null ? 0 : R.aiBlockCost * Math.max(1, Math.ceil(ms / R.aiBlockMs)); }
 function aiElapsed(t) { return (t.ms || 0) + (t.openAt ? Date.now() - t.openAt : 0); }
 function aiStopAll(c, q) {
   const T = c.aiT[q]; if (!T) return;
   for (const t of Object.values(T)) if (t.openAt) { t.ms = (t.ms || 0) + (Date.now() - t.openAt); t.openAt = null; }
 }
-function aiPending(c, q) {
-  const T = c.aiT[q] || {};
-  return Object.values(T).reduce((a, t) => a + aiCost(Math.max(1, aiElapsed(t))), 0);
+function aiTotals(c, q) {
+  const totals = {};
+  for (let i = 0; i <= q; i++) {
+    for (const [model, timer] of Object.entries(c.aiT[i] || {})) {
+      totals[model] = (totals[model] || 0) + aiElapsed(timer);
+    }
+  }
+  return totals;
+}
+function aiPending(c, q, exclude) {
+  const prior = aiTotals(c, q - 1);
+  return Object.entries(c.aiT[q] || {}).reduce((cost, [model, timer]) => {
+    if (model === exclude) return cost;
+    return cost + aiCost((prior[model] || 0) + aiElapsed(timer)) - aiCost(prior[model]);
+  }, 0);
 }
 function aiCharge(st, c, q) { // 本題作答結束：一次扣分
-  if (c.aiPaid[q] || !c.aiT[q]) return 0;
+  if (Object.hasOwn(c.aiPaid, q) || !c.aiT[q]) return 0;
   aiStopAll(c, q);
   const cost = aiPending(c, q);
   c.aiPaid[q] = cost;
@@ -270,11 +282,11 @@ function aiCharge(st, c, q) { // 本題作答結束：一次扣分
   return cost;
 }
 function aiStatus(c, q, model) {
-  const T = c.aiT[q] || {};
+  const prior = aiTotals(c, q - 1)[model];
+  const timer = c.aiT[q][model];
   return {
-    models: Object.keys(T), elapsed: T[model] ? aiElapsed(T[model]) : 0,
-    otherMs: Object.entries(T).filter(([m]) => m !== model).reduce((a, [, t]) => a + aiCost(Math.max(1, aiElapsed(t))), 0),
-    pending: aiPending(c, q), asks: (c.aiAsk[q] || {})[model] || 0,
+    elapsed: (prior || 0) + aiElapsed(timer), priorCost: aiCost(prior),
+    otherCost: aiPending(c, q, model), asks: (c.aiAsk[q] || {})[model] || 0,
   };
 }
 
@@ -322,7 +334,9 @@ function act(user, body) {
       if (meta.kind !== 'normal') fail('bad_cell', '這是事件格。');
       if (c.st === 'fail') fail('cell_failed', '這格已挑戰失敗，不能重新挑戰。');
       if (c.st === 'done') fail('cell_done', '這格已完成。');
-      result = { question: questionView(meta, c.q), q: c.q, hintStage: c.hints[c.q] || 0, aiModels: Object.keys(c.aiT[c.q] || {}) };
+      const aiModels = Object.keys(aiTotals(c, c.q));
+      const aiModel = aiModels.includes(c.aiModel) ? c.aiModel : aiModels.at(-1);
+      result = { question: questionView(meta, c.q), q: c.q, hintStage: c.hints[c.q] || 0, aiModels, aiModel };
       break;
     }
     case 'cell_answer': {
@@ -390,10 +404,11 @@ function act(user, body) {
       const model = String(body.model || '');
       if (!['gpt', 'gemini', 'claude'].includes(model)) fail('bad_input', '請選擇 AI 模型。');
       const q = c.q;
+      if (!Object.keys(aiTotals(c, q)).length && !body.confirm) fail('need_confirm', '使用 AI 輔助怎麼扣分？');
       const T = c.aiT[q] || (c.aiT[q] = {});
-      if (!Object.keys(T).length && !body.confirm) fail('need_confirm', '使用 AI 輔助怎麼扣分？');
       aiStopAll(c, q);
       if (!T[model]) { T[model] = { ms: 0, openAt: null }; st.aiUses += 1; }
+      c.aiModel = model;
       T[model].openAt = Date.now();
       result = { model, ...aiStatus(c, q, model) };
       break;
