@@ -488,7 +488,7 @@ p { margin: 0; line-height: 1.7; }
 .fcard { background: var(--paper); border: 1px solid var(--line-2); border-radius: 3px; box-shadow: var(--shadow); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
 .fcard .photo { height: 168px; min-height: 0; }
 .fcard h4 { font-size: 15px; font-weight: 400; color: var(--ink); } .fcard .fq { font-size: 13px; background: var(--card-2); border: 1px solid var(--line); border-radius: 2px; padding: 8px 10px; color: var(--ink); line-height: 1.6; }
-.fcard .btn { margin-top: 0; }
+.fcard .btn { margin-top: auto; }
 .fcard-head { display: flex; justify-content: space-between; align-items: center; color: var(--ink); font-size: 15px; }
 .fcard.locked { opacity: .85; }
 .zoom { display: grid; grid-template-columns: 530px 1fr; gap: 30px; height: 400px; }
