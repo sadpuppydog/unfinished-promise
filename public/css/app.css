@@ -722,13 +722,12 @@ p { margin: 0; line-height: 1.7; }
 .s2-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 4px; flex: 1; min-height: 0; }
 .s2-box { background: var(--paper); border: 1px solid var(--line); border-radius: 3px; padding: 16px 18px; display: flex; flex-direction: column; box-shadow: var(--shadow); }
 .s2-box h4 { font-size: 18px; margin-bottom: 10px; font-weight: 400; }
-.s2-box .kv { grid-template-columns: 1fr auto; column-gap: 0; row-gap: 7px; }
-.s2-box .kv dt, .s2-box .kv dd { background: var(--card-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 8px 10px; }
-.s2-box .kv dt { border-left: 1px solid var(--line); border-radius: 3px 0 0 3px; }
-.s2-box .kv dd { border-right: 1px solid var(--line); border-radius: 0 3px 3px 0; }
+.kv.s2-scores { grid-template-columns: 1fr; gap: 7px; }
+.s2-scores > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 36px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px; }
+.s2-scores > div:not(.reason-pill) { background: var(--card-2); }
+.s2-scores > .reason-pill { margin-top: 0; border-color: var(--ink-2); }
+.s2-scores > .reason-pill > * { color: inherit; }
 .s2-box > .tiny { margin-top: auto; }
-.s2-box .reason-pill { display: flex; justify-content: space-between; gap: 8px; padding: 12px; border: 1px solid var(--ink-2); }
-.s2-box .reason-pill.ok { background: var(--done); color: var(--ink); }
 .s2-mission .respondents { margin-top: 10px; }
 .s2-mission .respondents li { flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 2px 5px; border-radius: 3px; font-size: 13px; }
 .s2-mission > .btn { margin-top: auto; width: 100%; }

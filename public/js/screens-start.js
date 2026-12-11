@@ -251,12 +251,22 @@ register({
           <h2 class="panel-title">第一關完成，準備進入第二關</h2>
           <div class="s2-grid">
             <div class="s2-box"><h4>✓ 第一關成績</h4>
-              <dl class="kv"><dt>學習分數</dt><dd>${fmt(s1.learning)}</dd><dt>遊戲分數</dt><dd>${fmt(s1.gameScore)}</dd>
-              <dt>協助分數</dt><dd>${fmt(s1.assist)}</dd><dt>金幣</dt><dd>${fmt(s1.coins)}</dd></dl>
-              <div class="reason-pill ${r ? (r.correct ? 'ok' : 'ng') : ''}"><span>推理結果</span><span>${r ? (r.correct ? '✓ 推理正確' : '✕ 推理錯誤') : '未進行推理'}</span></div>
+              <dl class="kv s2-scores">
+                <div><dt>學習分數</dt><dd>${fmt(s1.learning)}</dd></div>
+                <div><dt>遊戲分數</dt><dd>${fmt(s1.gameScore)}</dd></div>
+                <div><dt>協助分數</dt><dd>${fmt(s1.assist)}</dd></div>
+                <div><dt>金幣</dt><dd>${fmt(s1.coins)}</dd></div>
+                <div class="reason-pill ${r && !r.correct ? 'ng' : ''}"><dt>推理結果</dt><dd>${r ? (r.correct ? '✓ 推理正確' : '✕ 推理錯誤') : '未進行推理'}</dd></div>
+              </dl>
               <p class="tiny mt8">兩關的成績最後會一起算總分喔！</p></div>
             <div class="s2-box"><h4>第二關重置</h4>
-              <dl class="kv"><dt>學習分數</dt><dd>0</dd><dt>遊戲分數</dt><dd>0</dd><dt>協助分數</dt><dd>1,500</dd><dt>金幣</dt><dd>0</dd><dt>背包道具</dt><dd>清空</dd></dl></div>
+              <dl class="kv s2-scores">
+                <div><dt>學習分數</dt><dd>0</dd></div>
+                <div><dt>遊戲分數</dt><dd>0</dd></div>
+                <div><dt>協助分數</dt><dd>1,500</dd></div>
+                <div><dt>金幣</dt><dd>0</dd></div>
+                <div><dt>背包道具</dt><dd>清空</dd></div>
+              </dl></div>
             <div class="s2-box s2-mission"><div class="eyebrow">MISSION 02</div><h4 class="mt8">找出真正的哥哥</h4>
               <p class="small">失蹤原因已經確認：子丹是搭錯車才走失的。<br>現在，四位回覆者之中，誰才是當年的哥哥？</p>
               <ul class="respondents">${CT().story.respondents.map((x) => html`<li><b>${x.name}</b><span>${x.job}</span></li>`)}</ul>
