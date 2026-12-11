@@ -90,11 +90,13 @@ export function mountPlayer({ duration, beats = [], seekable = false, autoplay =
     if (document.fullscreenElement) document.exitFullscreen(); else el.requestFullscreen && el.requestFullscreen();
   };
   track.onclick = (e) => {
-    if (!seekable) return; // 第一次觀看不能快轉
+    if (!seekable) return;
     const r = track.getBoundingClientRect();
-    const p = (e.clientX - r.left) / r.width;
+    const p = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    ended = false; el.classList.remove('ended');
     if (video) video.currentTime = p * (video.duration || dur); else t = p * dur;
-    draw();
+    cancelAnimationFrame(raf);
+    play();
   };
   if (video) {
     // 影片載入失敗 → 改用劇照模式重新播放

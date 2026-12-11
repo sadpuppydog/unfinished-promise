@@ -149,7 +149,7 @@ register({
     mount() {
       const st = S(); const D = CT().stages[st.no];
       stop = mountPlayer({
-        duration: D.duration, beats: D.truthBeats, seekable: st.truthWatched || isTester(),
+        duration: D.duration, beats: D.truthBeats, seekable: true,
         onEnd: async () => { if (!S().truthWatched) await tryAct('truth_done'); go('truthReview'); },
       });
     },

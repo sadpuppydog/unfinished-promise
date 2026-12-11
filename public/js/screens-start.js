@@ -148,7 +148,7 @@ register({
       </div>`,
     mount(root, p) {
       stopPlayer = mountPlayer({
-        duration: CT().intro.duration, beats: CT().intro.beats, seekable: !p.first || isTester(),
+        duration: CT().intro.duration, beats: CT().intro.beats, seekable: true,
         onEnd: () => afterIntro(p),
       });
     },
