@@ -13,7 +13,7 @@ register({
         <div class="login-left">
           ${brand()}
           <p class="login-slogan">用英文，找回失散的家人。<br>完成 Grammar Bingo，蒐集線索，<br>找出二十年前的真相。</p>
-          <img class="login-photo" src="/assets/intro.jpg" alt="">
+          <img class="login-photo" src="/assets/intro-clear.png" alt="">
         </div>
         <form class="login-card" id="loginForm" novalidate>
           <h2>登入</h2>
