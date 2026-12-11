@@ -167,7 +167,8 @@ register({
       next: async () => {
         await tryAct('settle');
         if (S().no === 2) { await tryAct('finish'); return go('final'); } // 第二關：直接進入最終結算
-        go('settle', { stage: 1 });
+        await tryAct('next_stage');
+        go('stage2Start');
       },
     },
   },
