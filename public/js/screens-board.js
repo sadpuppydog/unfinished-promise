@@ -563,7 +563,7 @@ register({
         <header class="folder-head"><button class="btn btn-dark" data-on="board">${icon('arrowL')} 返回 Bingo 盤面</button><h2>調查資料夾｜第${st.no === 1 ? '一' : '二'}關 ${D.short}</h2><span class="count">已取得 ${st.unlocked} / ${st.clueCount}</span></header>
         <div class="folder-grid n${st.clueCount}">${st.clues.map((c, i) => (c.unlocked ? html`
           <article class="fcard"><div class="fcard-head"><span>線索${ZH[i]}</span><span class="chip sm">${icon('check')} 已取得</span></div>
-            <div data-on="zoom" data-arg="${i}" style="cursor:zoom-in">${photo(c.photo, '', c.img)}</div><h4>${c.name}</h4><p class="fq">「${c.text}」</p>
+            <div>${photo(c.photo, '', c.img)}</div><h4>${c.name}</h4><p class="fq">「${c.text}」</p>
             <button class="btn btn-outline btn-block" data-on="zoom" data-arg="${i}">放大查看</button></article>`
           : html`<article class="fcard locked"><div class="fcard-head"><span>線索${ZH[i]}</span><span class="chip sm">${icon('lock')} 未解鎖</span></div>
             <div class="photo locked" style="height:168px;min-height:0">${icon('lock', 'photo-ic')}<span>${fmt(st.thresholds[i])} 分解鎖</span></div><h4>？？？</h4><p class="tiny">學習分數達到 ${fmt(st.thresholds[i])} 分後解鎖。</p></article>`))}</div>
