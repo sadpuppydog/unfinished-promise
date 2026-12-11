@@ -23,11 +23,11 @@ export function topbar() {
 }
 function progressLine(st) {
   const th = st.thresholds;
-  const pct = Math.min(1, st.learning / 1500) * 100;
-  return html`<div class="pline"><div class="pline-track"><div class="pline-fill" style="width:${pct}%"></div></div>
+  const pct = th.length > 1 ? Math.max(0, Math.min(1, (st.learning - th[0]) / (1500 - th[0]))) * 100 : 0;
+  return html`<div class="pline ${th.length === 1 ? 'single' : ''}"><div class="pline-track"><div class="pline-fill" style="width:${pct}%"></div></div>
     ${th.map((t, i) => {
       const ok = st.learning >= t; const last = i === th.length - 1;
-      return html`<div class="pdot ${ok ? 'ok' : ''} ${last ? 'last' : ''}" style="left:${(t / 1500) * 100}%">${icon(ok ? 'check' : 'lock')}<span>${fmt(t)}${last ? ' 推理' : ''}</span></div>`;
+      return html`<div class="pdot ${ok ? 'ok' : ''} ${last ? 'last' : ''}" style="left:${th.length === 1 ? 50 : (i / (th.length - 1)) * 100}%">${icon(ok ? 'check' : 'lock')}<span>${fmt(t)}${last ? ' 推理' : ''}</span></div>`;
     })}</div>`;
 }
 

@@ -343,7 +343,8 @@ p { margin: 0; line-height: 1.7; }
 .stats .stat.w130 { min-width: 130px; }
 .tbtn { width: 76px; height: 54px; background: var(--ink-d); color: #f4ede0; border: 0; border-radius: 4px; display: grid; place-items: center; align-content: center; padding: 0; gap: 2px; box-shadow: 0 4px 10px rgba(30, 25, 45, .25); font-size: 13px; }
 .tbtn .ic { width: 20px; height: 20px; }
-.pline { position: absolute; left: 28px; right: 248px; top: 104px; height: 50px; }
+.pline { position: absolute; left: 10%; right: 10%; top: 104px; height: 50px; }
+.pline.single .pline-track { display: none; }
 .pline-track { position: absolute; left: 0; right: 0; top: 4px; height: 6px; background: var(--track); border-radius: 3px; }
 .pline-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); border-radius: 3px; transition: width .6s; }
 .pdot { position: absolute; top: -10px; transform: translateX(-50%); display: grid; justify-items: center; gap: 5px; font-size: 12px; color: var(--ink); }
@@ -523,6 +524,7 @@ p { margin: 0; line-height: 1.7; }
 .item-card b { font-size: 19px; color: var(--ink); font-family: var(--f-head); font-weight: 400; } .item-card > small { color: var(--ink-2); font-size: 12.5px; }
 .item-card dl { text-align: left; width: 100%; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12.5px; }
 .item-card dt { color: var(--ink); font-weight: 700; margin-top: 6px; } .item-card dd { margin: 2px 0 0; color: var(--ink-2); display: flex; gap: 4px; flex-wrap: wrap; }
+.item-card dl dd:first-of-type { min-height: 3.4em; }
 .item-card dd .chip { background: var(--orange-soft); border: 1px solid var(--event-line); color: var(--ink); font-size: 11px; padding: 2px 8px; }
 .ic-price { margin-top: auto; padding-top: 18px; }
 .ic-price b { display: block; font-size: 22px; } .ic-price small { font-size: 12px; color: var(--ink-2); }
