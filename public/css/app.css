@@ -330,7 +330,8 @@ p { margin: 0; line-height: 1.7; }
 .thresholds.set .th-dot { color: var(--ink); }
 .mission-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .mission-stats div { background: var(--ink-d); color: #f4ede0; border-radius: 3px; padding: 12px 18px; height: 86px; }
-.mission-stats small { display: block; font-size: 12px; opacity: .85; } .mission-stats b { font-size: 30px; font-weight: 400; }
+.mission-stats small { display: block; font-size: 12px; opacity: .85; }
+.mission-stats b { display: block; text-align: center; font-size: 30px; font-weight: 400; }
 .howto { background: var(--card); border: 1px solid var(--line); border-radius: 3px; padding: 10px 16px; font-size: 13px; color: var(--ink); }
 .mission-go { display: flex; justify-content: flex-end; margin-top: auto; }
 .mission-go .btn { width: 258px; border-radius: 3px; }
