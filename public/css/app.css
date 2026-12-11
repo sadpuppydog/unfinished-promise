@@ -193,7 +193,6 @@ p { margin: 0; line-height: 1.7; }
 .hint-bars i { height: 5px; border-radius: 3px; background: #d6d1cb; }
 .hint-bars i.on { background: var(--ink); }
 .hint-text { font-size: 15px; color: var(--ink); line-height: 1.75; }
-.hint-cost { font-size: 12px; color: var(--ink-2); margin: 8px 0 16px; }
 .hint-prev { margin-bottom: 10px; }
 
 /* AI 扣分說明 */
