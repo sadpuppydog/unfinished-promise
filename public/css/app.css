@@ -460,6 +460,8 @@ p { margin: 0; line-height: 1.7; }
 .q3ok .ic { width: 12px; height: 12px; }
 .gains { display: grid; gap: 10px; }
 .gain { display: flex; align-items: center; gap: 10px; background: var(--card-2); border: 1px solid var(--line); border-radius: 3px; padding: 10px 16px; }
+.gain-simple { justify-content: space-between; }
+.gain-simple > span { font-size: 16px; }
 .gain span { color: var(--ink); } .gain small { color: var(--ink-2); flex: 1; } .gain b { font-size: 24px; font-weight: 400; color: var(--ink); min-width: 70px; text-align: right; }
 .gain b.neg { color: var(--orange-t); }
 .gain-chips { display: flex; justify-content: center; gap: 8px; }

@@ -277,9 +277,9 @@ function aiPending(c, q) {
   return Math.max(0, aiTotalCost(aiTotals(c, q)) - aiPaidTotal(c));
 }
 function aiCharge(st, c, q) {
-  const cost = aiPending(c, q);
+  const cost = Math.min(st.assist, aiPending(c, q));
   c.aiPaid[q] = cost;
-  st.assist = Math.max(0, st.assist - cost);
+  st.assist -= cost;
   return cost;
 }
 function aiStatus(c, q, model) {
@@ -347,8 +347,14 @@ function act(user, body) {
       const q = c.q;
       const correct = checkAnswer(meta, q, body.answer);
       aiStopAll(c, q);
-      const aiPaid = !correct || q === 2 ? aiCharge(st, c, q) : 0;
+      const ended = !correct || q === 2;
+      const aiPaid = ended ? aiCharge(st, c, q) : 0;
       result = { correct, q, total: 3, cell: body.id, aiPaid };
+      if (ended) {
+        const hintSpent = Object.values(c.hints).reduce((total, stage) =>
+          total + R.hintCost.slice(0, stage).reduce((sum, cost) => sum + cost, 0), 0);
+        result.assistSpent = hintSpent + aiPaidTotal(c);
+      }
       if (q === 2) result.sentence = reasonSentence(meta);
       if (correct) {
         c.q += 1;

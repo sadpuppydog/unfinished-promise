@@ -470,6 +470,8 @@ register({
   cellResult: {
     render(p) {
       const { r } = p; const st = S();
+      const assistSpent = r.assistSpent ?? r.aiPaid ?? 0;
+      const assistRow = html`<div class="gain gain-simple"><span>協助分數</span><b class="${assistSpent ? 'neg' : ''}">${assistSpent ? `−${fmt(assistSpent)}` : '0'}</b></div>`;
       if (!p.ok) {
         const w = r.q;
         return html`<div class="result-screen">
@@ -478,6 +480,7 @@ register({
           <div class="result-card panel">
             <h3>3 題需全部答對才算完成此格 <span class="chip ng">未完成</span></h3>
             <ul class="qstatus">${[0, 1, 2].map((i) => html`<li class="${i < w ? 'ok' : i === w ? 'ng' : ''}"><b>第 ${i + 1} 題</b>${i < w ? '答對' : i === w ? '答錯' : '未作答'}</li>`)}</ul>
+            ${assistRow}
             <div class="result-foot"><span>任一題答錯即結束本格。此格已標記為失敗格，不能重新挑戰。</span></div>
           </div>
           <button class="btn btn-primary btn-lg" data-on="board">${icon('arrowL')} 返回 Bingo 盤</button>
@@ -490,8 +493,9 @@ register({
         <div class="result-card panel">
           <div class="q3ok">${['Q1', 'Q2', 'Q3'].map((q) => html`<span>${icon('check')}${q}</span>`)}</div>
           <div class="gains">
-            <div class="gain"><span>完成一般文法格</span><small>學習分數</small><b>+${base}</b></div>
-            <div class="gain"><span>金幣獎勵</span><small>金幣</small><b>+${r.coinGain}</b></div>
+            <div class="gain gain-simple"><span>學習分數</span><b>+${base}</b></div>
+            <div class="gain gain-simple"><span>金幣</span><b>+${r.coinGain}</b></div>
+            ${assistRow}
           </div>
           <div class="result-foot"><span>學習分數已加入本關累計</span><span>回盤面查看最新的線索進度</span></div>
         </div>
