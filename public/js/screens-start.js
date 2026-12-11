@@ -430,8 +430,8 @@ export function scoringPanel(foot) {
 export function rulesModal(page = 1) {
   const handlers = { next: () => rulesModal(2), prev: () => rulesModal(1) };
   if (page === 1) {
-    modal(rulesPanel(html`<button class="btn btn-outline btn-lg" data-on="closeModal">返回遊戲</button>
-      <button class="btn btn-primary btn-lg" data-on="next">下一頁：評分標準 ${icon('arrowR')}</button>`), { cls: 'bare', handlers });
+    modal(rulesPanel(html`<button class="btn btn-primary btn-lg" data-on="next">下一頁：評分標準 ${icon('arrowR')}</button>
+      <button class="btn btn-outline btn-lg" data-on="closeModal">返回遊戲</button>`), { cls: 'bare', handlers });
   } else {
     modal(scoringPanel(html`<span></span><button class="btn btn-primary btn-lg" data-on="prev">返回遊戲規則</button>`), { cls: 'bare', handlers });
   }
