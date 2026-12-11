@@ -120,6 +120,7 @@ p { margin: 0; line-height: 1.7; }
 .panel { background: var(--paper); border: 1px solid var(--line-2); border-radius: 3px; box-shadow: var(--shadow); }
 .panel-title { font-size: 30px; font-weight: 400; }
 .panel-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: auto; padding-top: 14px; }
+.rules-actions { display: flex; gap: 12px; margin-left: auto; }
 .banner { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; font-size: 14px; color: var(--ink-2); line-height: 1.6; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: 15px; }
 .kv dt { color: var(--ink-2); } .kv dd { margin: 0; text-align: right; font-weight: 700; color: var(--ink); }
