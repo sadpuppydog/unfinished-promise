@@ -351,9 +351,11 @@ function hintBox(r) {
   modal(html`<div class="hint-head"><h3>提示</h3><small>第 ${s} 階段／共 3 階段</small></div>
     <div class="hint-bars">${[1, 2, 3].map((k) => html`<i class="${k <= s ? 'on' : ''}"></i>`)}</div>
     <p class="hint-text">${r.hint}</p>
-    ${s > 1 ? html`<div class="hint-prev"><button class="link" data-on="prev">‹ 看第 ${s - 1} 階段</button></div>` : ''}
-    <div class="pop-actions ${s < 3 ? 'row' : ''}"><button class="btn btn-outline btn-block" data-on="closeModal">回到作答</button>
-      ${s < 3 ? html`<button class="btn btn-primary btn-block" data-on="next">看第 ${s + 1} 階段${s + 1 > max ? `（−${HINT_COST[s]}）` : ''}</button>` : ''}</div>`,
+    <div class="hint-nav">
+      ${s > 1 ? html`<button class="link" data-on="prev">‹ 看第 ${s - 1} 階段</button>` : ''}
+      ${s < 3 ? html`<button class="link" data-on="next">看第 ${s + 1} 階段${s + 1 > max ? `（−${HINT_COST[s]}）` : ''} ›</button>` : ''}
+    </div>
+    <div class="pop-actions"><button class="btn btn-outline btn-block" data-on="closeModal">回到作答</button></div>`,
   { cls: 'pop', handlers: {
     prev: () => showHint(s - 1),
     next: () => (s + 1 <= max ? showHint(s + 1) : askHint(s + 1)),

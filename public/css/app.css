@@ -193,7 +193,8 @@ p { margin: 0; line-height: 1.7; }
 .hint-bars i { height: 5px; border-radius: 3px; background: #d6d1cb; }
 .hint-bars i.on { background: var(--ink); }
 .hint-text { font-size: 15px; color: var(--ink); line-height: 1.75; }
-.hint-prev { margin-bottom: 10px; }
+.hint-nav { display: flex; gap: 12px; margin-bottom: 10px; }
+.hint-nav [data-on="next"] { margin-left: auto; }
 
 /* AI 扣分說明 */
 .ai-rule-table { background: var(--card-2); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; margin: 14px 0; font-size: 14px; }
