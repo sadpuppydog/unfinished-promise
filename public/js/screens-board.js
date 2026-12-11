@@ -289,7 +289,7 @@ async function submitAnswer() {
     ? html`<span class="opt-l">${LETTERS[answer]}</span><span>${Q.options[answer]}</span>`
     : html`<span class="opt-l">${icon('check')}</span><span>因為有 ${Q.cards[answer[0]].t}，所以要使用 ${Q.cards[answer[1]].t}</span>`;
   const head = (ok) => html`<div class="fb-head ${ok ? 'ok' : 'ng'}"><span class="fb-ic">${icon(ok ? 'check' : 'x')}</span><b>${ok ? '答對了' : '答錯了'}</b><small>${c.zh}・第 ${L.q + 1} / 3 題</small></div>`;
-  const aiNote = r.aiPaid ? html`<p class="tiny">本題 AI 輔助已扣協助分數 ${r.aiPaid} 分</p>` : '';
+  const aiNote = r.aiPaid ? html`<p class="tiny">本格 AI 輔助已扣協助分數 ${r.aiPaid} 分</p>` : '';
   if (r.correct && !r.done) {
     modal(html`${head(true)}<p class="fb-q">${Q.type === 'pick' ? Q.question : '因為有 ＿＿＿，所以要使用 ＿＿＿'}</p>
       <div class="fb-ans">${yours}<small>你的答案</small></div>${aiNote}
@@ -372,7 +372,7 @@ export function openAI() {
     <p class="pop-text">開始使用就會計時，依「累計使用時間」扣協助分數，不影響學習分數。</p>
     <div class="ai-rule-table"><div><span>使用時間</span><span>扣協助分數</span></div><div><span>3 分鐘內</span><span>5 分</span></div>
       <div><span>3–6 分鐘</span><span>10 分</span></div><div><span>6–9 分鐘</span><span>15 分</span></div><div><span>之後每多 3 分鐘</span><span>再加 5 分</span></div></div>
-    <ul class="checks"><li>同一格內，使用同一個 AI 的時間會跨小題累計。</li><li>收合 AI 時暫停計時，各模型分開累計。</li><li>每小題作答後，只扣累計時間新增的協助分數。</li></ul>
+    <ul class="checks"><li>同一格內，使用同一個 AI 的時間會跨小題累計。</li><li>收合 AI 時暫停計時，各模型分開累計。</li><li>三小題都作答後，才一次扣除本格的 AI 協助分數。</li></ul>
     <div class="pop-actions"><button class="btn btn-primary btn-block btn-lg" data-on="ok">開始使用 AI</button><button class="btn btn-outline btn-block btn-lg" data-on="closeModal">取消</button></div>`,
   { cls: 'pop', handlers: { ok: () => startAI(model, true) } });
 }
@@ -381,13 +381,13 @@ export async function startAI(model, confirm) {
   const r = await tryAct('ai_open', { id: L.cell, model, confirm });
   L.aiModel = model;
   if (!L.aiModels.includes(model)) L.aiModels.push(model);
-  app.local.ai = { model, base: r.elapsed, since: Date.now(), otherCost: r.otherCost, priorCost: r.priorCost, asks: r.asks };
+  app.local.ai = { model, base: r.elapsed, since: Date.now(), otherCost: r.otherCost, paidCost: r.paidCost, asks: r.asks };
   go('aiChat', { model });
 }
 const aiCost = (ms) => 5 * Math.max(1, Math.ceil(ms / 180000));
 function pendingAiCost(a, ms) {
-  const cost = a.otherCost + aiCost(ms) - a.priorCost;
-  return Number.isFinite(cost) ? cost : '?';
+  const cost = a.otherCost + aiCost(ms) - a.paidCost;
+  return Number.isFinite(cost) ? Math.max(0, cost) : '?';
 }
 let aiTimer = 0;
 register({
@@ -402,7 +402,7 @@ register({
           <button class="btn btn-dark btn-block" data-on="close">${icon('arrowL')} 收合 AI，回到作答</button>
           <div class="ai-q"><small>${c.zh}・QUESTION ${Q.n} / 3</small><p class="en">${Q.question}</p><p class="opts-line">${nl(summary)}</p></div>
           <div class="ai-log"><h4>本題 AI 使用紀錄</h4>
-            <div>本小題預計扣協助分數：<b id="aiCost">${pendingAiCost(A, A.base)}</b>（作答後扣除）</div>
+            <div>本格預計扣協助分數：<b id="aiCost">${pendingAiCost(A, A.base)}</b>（三小題答完後扣除）</div>
             <div>提問次數：<span id="askN">${A.asks}</span></div>
             <div class="rule">同一格的三小題接續計時，各模型分開累計。3 分鐘內扣 5 分，每多 3 分鐘再加 5 分。</div></div>
           <div class="ai-clock"><span id="aiTime">00:00</span></div>

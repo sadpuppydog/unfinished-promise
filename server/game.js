@@ -250,7 +250,7 @@ function eventQuestionView(st) {
 }
 
 // ---------- AI 計時扣分 ----------
-// 同一格內各模型跨小題累計，每題作答後只扣新增的費用。
+// 同一格內各模型跨小題累計，送出第三題後一次扣分。
 function aiCost(ms) { return ms == null ? 0 : R.aiBlockCost * Math.max(1, Math.ceil(ms / R.aiBlockMs)); }
 function aiElapsed(t) { return (t.ms || 0) + (t.openAt ? Date.now() - t.openAt : 0); }
 function aiStopAll(c, q) {
@@ -266,27 +266,27 @@ function aiTotals(c, q) {
   }
   return totals;
 }
-function aiPending(c, q, exclude) {
-  const prior = aiTotals(c, q - 1);
-  return Object.entries(c.aiT[q] || {}).reduce((cost, [model, timer]) => {
-    if (model === exclude) return cost;
-    return cost + aiCost((prior[model] || 0) + aiElapsed(timer)) - aiCost(prior[model]);
-  }, 0);
+function aiTotalCost(totals, exclude) {
+  return Object.entries(totals).reduce((cost, [model, ms]) => model === exclude ? cost : cost + aiCost(ms), 0);
 }
-function aiCharge(st, c, q) { // 本題作答結束：一次扣分
-  if (Object.hasOwn(c.aiPaid, q) || !c.aiT[q]) return 0;
-  aiStopAll(c, q);
+function aiPaidTotal(c) {
+  // 舊存檔可能已按小題扣分，結算時扣除已付款的部分。
+  return Object.values(c.aiPaid).reduce((total, cost) => total + cost, 0);
+}
+function aiPending(c, q) {
+  return Math.max(0, aiTotalCost(aiTotals(c, q)) - aiPaidTotal(c));
+}
+function aiCharge(st, c, q) {
   const cost = aiPending(c, q);
   c.aiPaid[q] = cost;
   st.assist = Math.max(0, st.assist - cost);
   return cost;
 }
 function aiStatus(c, q, model) {
-  const prior = aiTotals(c, q - 1)[model];
-  const timer = c.aiT[q][model];
+  const totals = aiTotals(c, q);
   return {
-    elapsed: (prior || 0) + aiElapsed(timer), priorCost: aiCost(prior),
-    otherCost: aiPending(c, q, model), asks: (c.aiAsk[q] || {})[model] || 0,
+    elapsed: totals[model], paidCost: aiPaidTotal(c),
+    otherCost: aiTotalCost(totals, model), asks: (c.aiAsk[q] || {})[model] || 0,
   };
 }
 
@@ -346,7 +346,8 @@ function act(user, body) {
       if (Number(body.q) !== c.q) fail('stale', '題目進度已更新，請重新整理。');
       const q = c.q;
       const correct = checkAnswer(meta, q, body.answer);
-      const aiPaid = aiCharge(st, c, q);
+      aiStopAll(c, q);
+      const aiPaid = q === 2 ? aiCharge(st, c, q) : 0;
       result = { correct, q, total: 3, cell: body.id, aiPaid };
       if (q === 2) result.sentence = reasonSentence(meta);
       if (correct) {
@@ -558,7 +559,10 @@ function act(user, body) {
       if (!st.settled) {
         st.settled = true; st.phase = 'settled'; st.event = null;
         // 作答中的格子視為未挑戰
-        for (const c of Object.values(st.cells)) { if (c.aiT) for (const q of Object.keys(c.aiT)) aiCharge(st, c, q); if (c.st === 'progress') c.st = 'new'; }
+        for (const c of Object.values(st.cells)) {
+          aiStopAll(c, c.q);
+          if (c.st === 'progress') c.st = 'new';
+        }
         st.gameScore = st.outcome === 'reason' ? baseScore(st.clueCount) + (st.reason.correct ? 200 : 0) : null;
         st.settledAt = Date.now();
       }
