@@ -372,7 +372,7 @@ export function openAI() {
     <p class="pop-text">開始使用就會計時，依「累計使用時間」扣協助分數，不影響學習分數。</p>
     <div class="ai-rule-table"><div><span>使用時間</span><span>扣協助分數</span></div><div><span>3 分鐘內</span><span>5 分</span></div>
       <div><span>3–6 分鐘</span><span>10 分</span></div><div><span>6–9 分鐘</span><span>15 分</span></div><div><span>之後每多 3 分鐘</span><span>再加 5 分</span></div></div>
-    <ul class="checks"><li>同一格內，使用同一個 AI 的時間會跨小題累計。</li><li>收合 AI 時暫停計時，各模型分開累計。</li><li>三小題都作答後，才一次扣除本格的 AI 協助分數。</li></ul>
+    <ul class="checks"><li>同一格內，使用同一個 AI 的時間會跨小題累計。</li><li>收合 AI 時暫停計時，各模型分開累計。</li><li>答完第三題或答錯結束時，一次扣除本格的 AI 協助分數。</li></ul>
     <div class="pop-actions"><button class="btn btn-primary btn-block btn-lg" data-on="ok">開始使用 AI</button><button class="btn btn-outline btn-block btn-lg" data-on="closeModal">取消</button></div>`,
   { cls: 'pop', handlers: { ok: () => startAI(model, true) } });
 }
@@ -402,7 +402,7 @@ register({
           <button class="btn btn-dark btn-block" data-on="close">${icon('arrowL')} 收合 AI，回到作答</button>
           <div class="ai-q"><small>${c.zh}・QUESTION ${Q.n} / 3</small><p class="en">${Q.question}</p><p class="opts-line">${nl(summary)}</p></div>
           <div class="ai-log"><h4>本題 AI 使用紀錄</h4>
-            <div>本格預計扣協助分數：<b id="aiCost">${pendingAiCost(A, A.base)}</b>（三小題答完後扣除）</div>
+            <div>本格預計扣協助分數：<b id="aiCost">${pendingAiCost(A, A.base)}</b>（本格結束時扣除）</div>
             <div>提問次數：<span id="askN">${A.asks}</span></div>
             <div class="rule">同一格的三小題接續計時，各模型分開累計。3 分鐘內扣 5 分，每多 3 分鐘再加 5 分。</div></div>
           <div class="ai-clock"><span id="aiTime">00:00</span></div>

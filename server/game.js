@@ -250,7 +250,7 @@ function eventQuestionView(st) {
 }
 
 // ---------- AI 計時扣分 ----------
-// 同一格內各模型跨小題累計，送出第三題後一次扣分。
+// 同一格內各模型跨小題累計，答完第三題或答錯結束時一次扣分。
 function aiCost(ms) { return ms == null ? 0 : R.aiBlockCost * Math.max(1, Math.ceil(ms / R.aiBlockMs)); }
 function aiElapsed(t) { return (t.ms || 0) + (t.openAt ? Date.now() - t.openAt : 0); }
 function aiStopAll(c, q) {
@@ -347,7 +347,7 @@ function act(user, body) {
       const q = c.q;
       const correct = checkAnswer(meta, q, body.answer);
       aiStopAll(c, q);
-      const aiPaid = q === 2 ? aiCharge(st, c, q) : 0;
+      const aiPaid = !correct || q === 2 ? aiCharge(st, c, q) : 0;
       result = { correct, q, total: 3, cell: body.id, aiPaid };
       if (q === 2) result.sentence = reasonSentence(meta);
       if (correct) {
