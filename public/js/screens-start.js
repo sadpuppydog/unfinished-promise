@@ -251,7 +251,7 @@ register({
           <h2 class="panel-title">第一關完成，準備進入第二關</h2>
           <div class="s2-grid">
             <div class="s2-box"><h4>✓ 第一關成績</h4>
-              <dl class="kv s2-scores">
+              <dl class="kv score-rows">
                 <div><dt>學習分數</dt><dd>${fmt(s1.learning)}</dd></div>
                 <div><dt>遊戲分數</dt><dd>${fmt(s1.gameScore)}</dd></div>
                 <div><dt>協助分數</dt><dd>${fmt(s1.assist)}</dd></div>
@@ -260,7 +260,7 @@ register({
               </dl>
               <p class="tiny mt8">兩關的成績最後會一起算總分喔！</p></div>
             <div class="s2-box"><h4>第二關重置</h4>
-              <dl class="kv s2-scores">
+              <dl class="kv score-rows">
                 <div><dt>學習分數</dt><dd>0</dd></div>
                 <div><dt>遊戲分數</dt><dd>0</dd></div>
                 <div><dt>協助分數</dt><dd>1,500</dd></div>
@@ -313,26 +313,34 @@ register({
     render(p) {
       const hist = app.state.history.filter((h) => h.stages[0]);
       const sel = hist.find((h) => h.id === p.run) || hist.filter((h) => h.finishedAt).slice(-1)[0] || hist.slice(-1)[0];
-      const box = (x, title) => (x ? html`
+      const box = (x, title, showAnalysis) => (x ? html`
         <div class="rec-box"><h4>${title}</h4>
-          <dl class="kv"><dt>學習分數</dt><dd>${fmt(x.learning)}</dd><dt>遊戲分數</dt><dd>${fmt(x.gameScore)}</dd>
-          <dt>完成格數・連線</dt><dd>${x.done} 格・${x.lines} 條</dd><dt>協助分數</dt><dd>剩 ${fmt(x.assist)}</dd>
-          <dt>AI・提示使用</dt><dd>${x.aiUses} 次・${x.hintUses} 次</dd></dl>
-          <div class="reason-pill ${x.reason ? (x.reason.correct ? 'ok' : 'ng') : ''}">推理結果　${x.reason ? (x.reason.correct ? '✓ 推理正確' : '✕ 推理錯誤') : x.settled ? '未進行推理' : '進行中'}</div>
-          <p class="tiny">AI 與提示的使用紀錄會存入學習分析</p>
+          <dl class="kv score-rows">
+            <div><dt>學習分數</dt><dd>${fmt(x.learning)}</dd></div>
+            <div><dt>遊戲分數</dt><dd>${fmt(x.gameScore)}</dd></div>
+            <div><dt>協助分數</dt><dd>剩 ${fmt(x.assist)}</dd></div>
+            <div><dt>完成格數・連線</dt><dd>${x.done} 格・${x.lines} 條</dd></div>
+            <div><dt>AI・提示使用</dt><dd>${x.aiUses} 次・${x.hintUses} 次</dd></div>
+            <div class="reason-pill ${x.reason && !x.reason.correct ? 'ng' : ''}"><dt>推理結果</dt><dd>${x.reason ? (x.reason.correct ? '✓ 推理正確' : '✕ 推理錯誤') : x.settled ? '未進行推理' : '進行中'}</dd></div>
+          </dl>
+          ${showAnalysis ? html`<p class="tiny">AI 與提示的使用紀錄會存入學習分析</p>` : ''}
         </div>` : html`<div class="rec-box empty"><h4>${title}</h4><p class="muted">尚未開始</p></div>`);
       return html`
         <div class="paper-screen"><div class="panel records">
           <div class="eyebrow">LEARNING RECORD</div><h2 class="panel-title">學習紀錄</h2>
           ${hist.length > 1 ? html`<div class="tabs light">${hist.map((h) => html`<button class="tab ${h.id === sel.id ? 'on' : ''}" data-on="pick" data-arg="${h.id}">第 ${h.round} 輪${h.finishedAt ? '' : '（進行中）'}</button>`)}</div>` : ''}
           <div class="rec-grid">
-            ${box(sel.stages[0], '第一關｜失蹤真相')}
-            ${box(sel.stages[1], '第二關｜真正的哥哥')}
-            <div class="rec-box total"><h4>兩關總計</h4>
-              <dl class="kv"><dt>總學習分數</dt><dd>${fmt(sel.totalLearning)}</dd><dt>總遊戲分數</dt><dd>${fmt(sel.totalGame)}</dd>
-              <dt>星級評價</dt><dd>${sel.finishedAt ? stars(sel.stars) : '—'}</dd><dt>AI・提示使用（不計星級）</dt><dd>${sel.aiUses} 次・${sel.hintUses} 次</dd></dl></div>
+            ${box(sel?.stages[0], '第一關｜失蹤真相', true)}
+            ${box(sel?.stages[1], '第二關｜真正的哥哥')}
+            <div class="rec-box"><h4>兩關總計</h4>
+              <dl class="kv score-rows">
+                <div><dt>總學習分數</dt><dd>${fmt(sel?.totalLearning)}</dd></div>
+                <div><dt>總遊戲分數</dt><dd>${fmt(sel?.totalGame)}</dd></div>
+                <div><dt>星級評價</dt><dd>${sel?.finishedAt ? stars(sel.stars) : '—'}</dd></div>
+                <div><dt>AI・提示使用（不計星級）</dt><dd>${sel ? `${sel.aiUses} 次・${sel.hintUses} 次` : '—'}</dd></div>
+              </dl>
+              <button class="btn btn-orange btn-lg btn-block" data-on="back">${icon('arrowL')} ${p.from === 'final' ? '返回結算' : '返回首頁'}</button></div>
           </div>
-          <div class="panel-foot"><button class="btn btn-outline btn-lg" data-on="back">← ${p.from === 'final' ? '返回結算' : '返回首頁'}</button></div>
         </div></div>`;
     },
     on: {
