@@ -202,7 +202,7 @@ register({
     render() {
       const st = S(); const D = CT().stages[st.no];
       const n = app.local.clueN || null;
-      const th = n ? [...Array(n).keys()].map((i) => Math.round((1500 * (i + 1)) / n)) : [300, 600, 900, 1200, 1500];
+      const th = n ? [...Array(n).keys()].map((i) => Math.round((1500 * (i + 1)) / n)) : [];
       return html`
         <div class="mission">
           <div class="dossier">
