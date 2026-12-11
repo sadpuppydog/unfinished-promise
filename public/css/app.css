@@ -465,8 +465,8 @@ p { margin: 0; line-height: 1.7; }
 .gain span { color: var(--ink); } .gain small { color: var(--ink-2); flex: 1; } .gain b { font-size: 24px; font-weight: 400; color: var(--ink); min-width: 70px; text-align: right; }
 .gain b.neg { color: var(--orange-t); }
 .gain-chips { display: flex; justify-content: center; gap: 8px; }
-.gain-chips span { background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 3px; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
-.gain-chips span.neg { background: var(--orange); }
+.gain-chips > span { background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 3px; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+.gain-chips > span.neg { background: var(--orange); }
 .gain-chips .ic { width: 14px; height: 14px; }
 .qstatus { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .qstatus li { display: flex; justify-content: space-between; background: var(--card-2); padding: 9px 14px; border-radius: 3px; border: 1px solid var(--line); color: var(--ink-2); }
