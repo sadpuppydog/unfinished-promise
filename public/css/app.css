@@ -376,9 +376,9 @@ p { margin: 0; line-height: 1.7; }
 .inv-list { display: grid; gap: 10px; }
 .clue-row { display: flex; align-items: center; gap: 10px; background: var(--card-2); border: 1px solid var(--line); border-radius: 3px; padding: 0 10px 0 18px; height: 54px; font-size: 15px; }
 .clue-row .ok { color: var(--ink); width: 18px; height: 18px; }
-.clue-row b { font-weight: 400; color: var(--ink); white-space: nowrap; } .clue-row span { flex: 1; font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clue-row b { font-weight: 400; color: var(--ink); white-space: nowrap; } .clue-row > span:not(.ic) { flex: 1; font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clue-row.locked { background: var(--ink); color: #fff; border-color: var(--ink); }
-.clue-row.locked b, .clue-row.locked span { color: #e7e3f3; } .clue-row.locked span { text-align: right; }
+.clue-row.locked b, .clue-row.locked > span:not(.ic) { color: #e7e3f3; } .clue-row.locked > span:not(.ic) { text-align: right; }
 .reason-box { margin-top: auto; background: var(--ink); color: #f1eee7; border-radius: 4px; padding: 12px 16px; display: flex; gap: 10px; align-items: center; box-shadow: 0 6px 12px rgba(30, 25, 45, .25); min-height: 62px; }
 .reason-box b { display: block; font-weight: 400; font-size: 14px; } .reason-box small { display: block; font-size: 13px; opacity: .92; line-height: 1.5; }
 .reason-box div { flex: 1; }
