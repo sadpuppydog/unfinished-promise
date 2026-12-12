@@ -175,7 +175,7 @@ function failPopup() {
 
 export async function startQuestion(id) {
   const r = await tryAct('cell_open', { id });
-  app.local.q = { cell: id, q: r.q, question: r.question, sel: null, slots: [null, null], hintStage: r.hintStage, aiModels: r.aiModels };
+  app.local.q = { cell: id, q: r.q, question: r.question, sel: null, slots: [null, null], hintStage: r.hintStage, aiModel: r.aiModel };
   go('question');
 }
 
@@ -294,7 +294,7 @@ async function submitAnswer() {
     modal(html`${head(true)}<p class="fb-q">${Q.type === 'pick' ? Q.question : '因為有 ＿＿＿，所以要使用 ＿＿＿'}</p>
       <div class="fb-ans">${yours}<small>你的答案</small></div>${aiNote}
       <button class="btn btn-primary btn-block btn-lg mt8" data-on="next">下一題（${L.q + 2} / 3） ${icon('arrowR')}</button>`,
-    { cls: 'fb', dismiss: false, handlers: { next: () => { Object.assign(L, { q: L.q + 1, question: r.next, sel: null, slots: [null, null], hintStage: 0, aiModels: [] }); go('question'); } } });
+    { cls: 'fb', dismiss: false, handlers: { next: () => { Object.assign(L, { q: L.q + 1, question: r.next, sel: null, slots: [null, null], hintStage: 0 }); go('question'); } } });
   } else if (r.correct && r.done) {
     modal(html`${head(true)}<p class="fb-q">因為有 ＿＿＿，所以要使用 ＿＿＿</p>
       <div class="fb-ans">${yours}<small>你的答案</small></div>
@@ -366,12 +366,12 @@ const AI_MODELS = [{ id: 'gpt', name: 'GPT' }, { id: 'gemini', name: 'Gemini' },
 export function openAI() {
   const L = app.local.q;
   const model = L.aiModel || 'claude';
-  if (L.aiModels.length) return startAI(model, false);
+  if (L.aiModel) return startAI(model, false);
   modal(html`<h3 class="pop-title">使用 AI 輔助怎麼扣分？</h3>
     <p class="pop-text">開始使用就會計時，依「累計使用時間」扣協助分數，不影響學習分數。</p>
     <div class="ai-rule-table"><div><span>使用時間</span><span>扣協助分數</span></div><div><span>3 分鐘內</span><span>5 分</span></div>
       <div><span>3–6 分鐘</span><span>10 分</span></div><div><span>6–9 分鐘</span><span>15 分</span></div><div><span>之後每多 3 分鐘</span><span>再加 5 分</span></div></div>
-    <ul class="checks"><li>本題作答結束後，才一次扣協助分數。</li><li>收合 AI 後再開啟，會接續計時。</li><li>更換 AI，會重新計時並另外計算。</li></ul>
+    <ul class="checks"><li>每題答完只扣新增的分數。</li><li>同一格的三題累計時間，收合時暫停。</li><li>三種 AI 共用時間，切換 AI 不另扣分。</li></ul>
     <div class="pop-actions"><button class="btn btn-primary btn-block btn-lg" data-on="ok">開始使用 AI</button><button class="btn btn-outline btn-block btn-lg" data-on="closeModal">取消</button></div>`,
   { cls: 'pop', handlers: { ok: () => startAI(model, true) } });
 }
@@ -379,8 +379,7 @@ export async function startAI(model, confirm) {
   const L = app.local.q;
   const r = await tryAct('ai_open', { id: L.cell, model, confirm });
   L.aiModel = model;
-  if (!L.aiModels.includes(model)) L.aiModels.push(model);
-  app.local.ai = { model, base: r.elapsed, since: Date.now(), other: r.otherMs, asks: r.asks };
+  app.local.ai = { model, base: r.elapsed, since: Date.now(), paid: r.paid, asks: r.asks };
   go('aiChat', { model });
 }
 const aiCost = (ms) => 5 * Math.max(1, Math.ceil(ms / 180000));
@@ -397,9 +396,9 @@ register({
           <button class="btn btn-dark btn-block" data-on="close">${icon('arrowL')} 收合 AI，回到作答</button>
           <div class="ai-q"><small>${c.zh}・QUESTION ${Q.n} / 3</small><p class="en">${Q.question}</p><p class="opts-line">${nl(summary)}</p></div>
           <div class="ai-log"><h4>本題 AI 使用紀錄</h4>
-            <div>預計扣協助分數：<b id="aiCost">${A.other + aiCost(Math.max(1, A.base))}</b>（作答結束後才扣）</div>
-            <div>提問次數：<span id="askN">${A.asks}</span></div>
-            <div class="rule">3 分鐘內扣 5 分、3–6 分鐘扣 10 分，每多 3 分鐘再加 5 分。收合後再開啟會接續計時；更換 AI 會重新計時。</div></div>
+            <div>本題預計扣分：<b id="aiCost">${Math.max(0, aiCost(A.base) - A.paid)}</b>（作答結束後才扣）</div>
+            <div>此 AI 提問次數：<span id="askN">${A.asks}</span></div>
+            <div class="rule">本格三題與所有 AI 共用計時，切換不另扣分，收合時暫停。前 3 分鐘扣 5 分，超過後每 3 分鐘再扣 5 分。</div></div>
           <div class="ai-clock"><span id="aiTime">00:00</span></div>
         </aside>
         <section class="ai-chat">
@@ -422,7 +421,7 @@ register({
         const ms = A.base + (Date.now() - A.since);
         const s = Math.floor(ms / 1000);
         const t = document.getElementById('aiTime'); if (t) t.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-        const c = document.getElementById('aiCost'); if (c) c.textContent = A.other + aiCost(Math.max(1, ms));
+        const c = document.getElementById('aiCost'); if (c) c.textContent = Math.max(0, aiCost(ms) - A.paid);
       };
       tick(); aiTimer = setInterval(tick, 500);
     },

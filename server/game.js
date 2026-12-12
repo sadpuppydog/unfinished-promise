@@ -250,34 +250,37 @@ function eventQuestionView(st) {
 }
 
 // ---------- AI 計時扣分 ----------
-// 依累計使用時間扣協助分數：3 分鐘內 5 分，之後每多 3 分鐘再加 5 分；每個 AI 分開計算；作答結束後才扣。
-function aiCost(ms) { return ms > 0 ? R.aiBlockCost * Math.max(1, Math.ceil(ms / R.aiBlockMs)) : 0; }
-function aiElapsed(t) { return (t.ms || 0) + (t.openAt ? Date.now() - t.openAt : 0); }
+// 每格三題、所有模型共用計時，首次開啟即計入第一個區間。
+function aiCost(ms) { return R.aiBlockCost * Math.max(1, Math.ceil(ms / R.aiBlockMs)); }
+function lastAiModel(c) {
+  return c.lastAiModel || Object.values(c.aiT).flatMap(timers => Object.keys(timers)).at(-1);
+}
 function aiStopAll(c, q) {
   const T = c.aiT[q]; if (!T) return;
   for (const t of Object.values(T)) if (t.openAt) { t.ms = (t.ms || 0) + (Date.now() - t.openAt); t.openAt = null; }
 }
-function aiPending(c, q) {
-  const T = c.aiT[q] || {};
-  return Object.values(T).reduce((a, t) => a + aiCost(Math.max(1, aiElapsed(t))), 0);
+// 保留各題、各模型的原始紀錄，舊存檔也能接續。
+function aiUsage(c, q) {
+  const now = Date.now();
+  let elapsed = 0;
+  let paid = 0;
+  for (let i = 0; i <= q; i++) {
+    paid += c.aiPaid[i] || 0;
+    for (const timer of Object.values(c.aiT[i] || {})) {
+      elapsed += timer.ms || 0;
+      if (timer.openAt) elapsed += now - timer.openAt;
+    }
+  }
+  return { elapsed, paid, pending: Math.max(0, aiCost(elapsed) - paid) };
 }
 function aiCharge(st, c, q) { // 本題作答結束：一次扣分
-  if (c.aiPaid[q] || !c.aiT[q]) return 0;
+  if (c.aiPaid[q] != null || !Object.keys(c.aiT[q] || {}).length) return 0;
   aiStopAll(c, q);
-  const cost = aiPending(c, q);
+  const cost = aiUsage(c, q).pending;
   c.aiPaid[q] = cost;
   st.assist = Math.max(0, st.assist - cost);
   return cost;
 }
-function aiStatus(c, q, model) {
-  const T = c.aiT[q] || {};
-  return {
-    models: Object.keys(T), elapsed: T[model] ? aiElapsed(T[model]) : 0,
-    otherMs: Object.entries(T).filter(([m]) => m !== model).reduce((a, [, t]) => a + aiCost(Math.max(1, aiElapsed(t))), 0),
-    pending: aiPending(c, q), asks: (c.aiAsk[q] || {})[model] || 0,
-  };
-}
-
 // ---------- 動作 ----------
 function act(user, body) {
   const run = currentRun(user);
@@ -322,7 +325,7 @@ function act(user, body) {
       if (meta.kind !== 'normal') fail('bad_cell', '這是事件格。');
       if (c.st === 'fail') fail('cell_failed', '這格已挑戰失敗，不能重新挑戰。');
       if (c.st === 'done') fail('cell_done', '這格已完成。');
-      result = { question: questionView(meta, c.q), q: c.q, hintStage: c.hints[c.q] || 0, aiModels: Object.keys(c.aiT[c.q] || {}) };
+      result = { question: questionView(meta, c.q), q: c.q, hintStage: c.hints[c.q] || 0, aiModel: lastAiModel(c) };
       break;
     }
     case 'cell_answer': {
@@ -391,17 +394,18 @@ function act(user, body) {
       if (!['gpt', 'gemini', 'claude'].includes(model)) fail('bad_input', '請選擇 AI 模型。');
       const q = c.q;
       const T = c.aiT[q] || (c.aiT[q] = {});
-      if (!Object.keys(T).length && !body.confirm) fail('need_confirm', '使用 AI 輔助怎麼扣分？');
+      if (!lastAiModel(c) && !body.confirm) fail('need_confirm', '使用 AI 輔助怎麼扣分？');
       aiStopAll(c, q);
       if (!T[model]) { T[model] = { ms: 0, openAt: null }; st.aiUses += 1; }
+      c.lastAiModel = model;
       T[model].openAt = Date.now();
-      result = { model, ...aiStatus(c, q, model) };
+      result = { model, ...aiUsage(c, q), asks: c.aiAsk[q]?.[model] || 0 };
       break;
     }
     case 'ai_close': {
       needBoard();
       const c = cellOf(body.id); aiStopAll(c, c.q);
-      result = { pending: aiPending(c, c.q) };
+      result = { pending: aiUsage(c, c.q).pending };
       break;
     }
     // ----- 事件格 -----
@@ -668,7 +672,7 @@ function devOp(user, run, body) {
     case 'cell': {
       const c = st.cells[body.id]; if (!c) fail('bad_cell');
       c.st = body.st || 'new'; c.q = c.st === 'done' ? 3 : c.st === 'progress' ? Math.min(2, Math.max(1, num(body.q, 1))) : c.st === 'new' ? 0 : c.q;
-      if (body.st === 'new') { c.hints = {}; c.ai = {}; c.aiAsk = {}; c.aiT = {}; c.aiPaid = {}; }
+      if (body.st === 'new') { c.hints = {}; c.ai = {}; c.aiAsk = {}; c.aiT = {}; c.aiPaid = {}; delete c.lastAiModel; }
       if (st.event && st.event.cell === body.id) st.event = null;
       recomputeLines(st);
       break;
@@ -677,7 +681,7 @@ function devOp(user, run, body) {
       for (const [id, c] of Object.entries(st.cells)) {
         const ev = CELL[id].kind === 'event';
         if (body.mode === 'done') { c.st = 'done'; c.q = 3; }
-        if (body.mode === 'reset') { c.st = 'new'; c.q = 0; c.hints = {}; c.ai = {}; c.aiAsk = {}; c.aiT = {}; c.aiPaid = {}; }
+        if (body.mode === 'reset') { c.st = 'new'; c.q = 0; c.hints = {}; c.ai = {}; c.aiAsk = {}; c.aiT = {}; c.aiPaid = {}; delete c.lastAiModel; }
         if (body.mode === 'challenged' && (c.st === 'new' || c.st === 'progress')) { c.st = ev ? 'skipped' : 'fail'; }
       }
       if (body.mode === 'done') st.notes = [1, 2, 3];
