@@ -9,7 +9,7 @@
 // =============================================================
 import { app, html, esc, go, paint, api, act, popup, modal, closeModal, S, CT, fitStage, isTester } from './core.js';
 import { startQuestion, openCell, storyModal, clueZoom, boardTopHandlers, bagModal, showNotices, askHint, showHint, openAI, startAI } from './screens-board.js';
-import { rulesPanel } from './screens-start.js';
+import { rulesPanel, ruleDetail } from './screens-start.js';
 
 const W = 380;
 export const SCREEN_LABEL = {
@@ -179,6 +179,12 @@ const POPUPS = [
   ['事件已完成', () => { const e = CT().events[2]; popup({ title: '事件已完成', text: `事件 2・${e.title}\n「${e.note}」\n完整內容可到「背包 › 事件紙條」查看。`, icon: 'check' }); }],
   ['無法使用這個道具', () => popup({ title: '無法使用這個道具', text: '背包裡這個道具的數量為 0，或它不適用於這種事件。\n事件開始後不能再去商店購買。' })],
   ['學號或密碼錯誤', () => popup({ title: '學號或密碼錯誤', text: '請確認學號與密碼後重新輸入。', btn: '再試一次', icon: 'x' })],
+  ['03-規則 1 Grammar Bingo', () => ruleDetail(0)],
+  ['03-規則 2 學習分數', () => ruleDetail(1)],
+  ['03-規則 3 線索與推理', () => ruleDetail(2)],
+  ['03-規則 4 遊戲分數', () => ruleDetail(3)],
+  ['03-規則 5 金幣與道具', () => ruleDetail(4)],
+  ['03-規則 6 協助分數', () => ruleDetail(5)],
   ['要使用提示嗎？（確認）', () => modal(html`<h3 class="pop-title">要使用提示嗎？</h3><p class="pop-text">查看提示會扣除 5 點協助分數（不影響學習分數）。同一題再次打開不會重複扣分。</p><div class="pop-actions"><button class="btn btn-primary btn-block" data-on="closeModal">確定使用（−5）</button><button class="btn btn-ghost btn-block" data-on="closeModal">取消</button></div>`, { cls: 'pop' })],
   ['要使用 AI 輔助嗎？（確認）', () => modal(html`<h3 class="pop-title">要使用 AI 輔助嗎？</h3><p class="pop-text">開始提問會扣除 5 點協助分數（不影響學習分數）。同一題換另一個 AI 會再扣 5 點，同一個 AI 再次開啟不重複扣分。</p><div class="pop-actions"><button class="btn btn-primary btn-block" data-on="closeModal">確定使用（−5）</button><button class="btn btn-ghost btn-block" data-on="closeModal">取消</button></div>`, { cls: 'pop' })],
   ['提示內容', () => modal(html`<h3 class="pop-title">提示</h3><p class="pop-text">錯誤在逗號前面的分詞。</p><button class="btn btn-primary btn-block" data-on="closeModal">回到作答</button>`, { cls: 'pop' })],
