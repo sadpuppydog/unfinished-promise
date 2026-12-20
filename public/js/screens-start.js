@@ -179,9 +179,9 @@ register({
 
   // ================= 03 遊戲規則 / 03-2 評分標準 =================
   rules: {
-    render: () => html`<div class="paper-screen">${rulesPanel(html`
+    render: () => html`<div class="paper-screen">${rulesListPanel(html`
       <button class="btn btn-primary btn-lg" data-on="next">下一頁：評分標準 ${icon('arrowR')}</button>`)}</div>`,
-    on: { next: () => go('scoring', {}) },
+    on: { next: () => go('scoring', {}), rule: (i) => ruleDetail(Number(i)) },
   },
   scoring: {
     render: () => html`<div class="paper-screen">${scoringPanel(html`
@@ -397,17 +397,35 @@ export function resumeScreen() {
 export function ruleCard(n, title, body) {
   return html`<div class="rule-card"><h4><span class="num">${n}</span>${title}</h4><div class="rule-body">${body}</div></div>`;
 }
+// 六條規則（03 清單＋小視窗、03b 遊戲中查看共用）
+const RULES = [
+  ['Grammar Bingo', () => html`每關一個 5×5 盤面，自由選格挑戰。<br><br>一般文法格：3 題，每題答完立即判斷；答錯即失敗，不能重新挑戰。<br><br>事件格：補充故事背景，可選擇挑戰或略過。`],
+  ['學習分數', () => html`用來解鎖線索、開放推理<br>(用提示或 AI 不會扣學習分數)<br><br>一般格三題全對 + 100<br>事件格成功 + 200<br>連成一條 Bingo + 150`],
+  ['線索與推理', () => html`進關前選擇要拿幾個線索（1–5 個），1,500 分為推理門檻，依選的數量平均切出解鎖點。<br>線索以「照片＋文字說明」呈現：解鎖時會跳出新線索，之後可在盤面右側「調查進度」按「查看」放大，或到調查資料夾回顧。<br>集滿線索、到達 1,500 分，可推理一次。`],
+  ['遊戲分數', () => html`選越少線索，基礎分越高：<br><br>1000 − 線索數 × 200<br><br>推理猜對再 +200。`],
+  ['金幣與道具', () => html`金幣用來買道具，道具只能在事件格使用；同一題可搭配不同道具，每種道具每個事件限用一次。<br>每關開始金幣為 0<br>完成一般格 +5<br>事件成功 +20<br>事件失敗 −20（一般格答錯不扣）`],
+  ['協助分數', () => html`記錄使用 AI 與提示的情況，不影響學習分數。<br>每關初始 1,500 分，第二關重新計算。<br>提示分三階段：−2／−5／−8，每階段都要確認<br>AI 計時：3 分鐘內 −5，每多 3 分鐘再 −5<br>AI 的扣分在本題作答結束後才扣<br>事件格不可使用 AI 與提示`],
+];
+// 03-規則 1～6：點清單項目後跳出的小視窗
+export function ruleDetail(i) {
+  const [title, body] = RULES[i];
+  modal(html`${ruleCard(i + 1, title, body())}
+    <div class="rule-pop-foot"><button class="btn btn-primary" data-on="closeModal">返回規則頁</button></div>`, { cls: 'rule-pop' });
+}
+// 03 遊戲規則說明：清單版（點選項目查看詳細規則）
+export function rulesListPanel(foot) {
+  return html`<div class="rules-panel">
+    <div class="rules-head"><h2 class="panel-title">遊戲規則</h2><span class="rules-sub">點選下方項目，查看詳細規則</span></div>
+    <div class="rule-list">${RULES.map(([title], i) => html`
+      <button class="rule-row" data-on="rule" data-arg="${i}"><span class="num">${i + 1}</span><b>${title}</b><em>點開查看 ›</em></button>`)}
+    </div>
+    <div class="panel-foot"><span></span>${foot}</div>
+  </div>`;
+}
 export function rulesPanel(foot) {
   return html`<div class="rules-panel">
     <h2 class="panel-title">遊戲規則</h2>
-    <div class="rule-grid">
-      ${ruleCard(1, 'Grammar Bingo', html`每關一個 5×5 盤面，自由選格挑戰。<br><br>一般文法格：3 題，每題答完立即判斷；答錯即失敗，不能重新挑戰。<br><br>事件格：補充故事背景，可選擇挑戰或略過。`)}
-      ${ruleCard(2, '學習分數', html`用來解鎖線索、開放推理<br>(用提示或 AI 不會扣學習分數)<br><br>一般格三題全對 + 100<br>事件格成功 + 200<br>連成一條 Bingo + 150`)}
-      ${ruleCard(3, '線索與推理', html`進關前選擇要拿幾個線索（1–5 個），1,500 分為推理門檻，依選的數量平均切出解鎖點。<br>線索以「照片＋文字說明」呈現：解鎖時會跳出新線索，之後可在盤面右側「調查進度」按「查看」放大，或到調查資料夾回顧。<br>集滿線索、到達 1,500 分，可推理一次。`)}
-      ${ruleCard(4, '遊戲分數', html`選越少線索，基礎分越高：<br><br>1000 − 線索數 × 200<br><br>推理猜對再 +200。`)}
-      ${ruleCard(5, '金幣與道具', html`金幣用來買道具，道具只能在事件格使用；同一題可搭配不同道具，每種道具每個事件限用一次。<br>每關開始金幣為 0<br>完成一般格 +5<br>事件成功 +20<br>事件失敗 −20（一般格答錯不扣）`)}
-      ${ruleCard(6, '協助分數', html`記錄使用 AI 與提示的情況，不影響學習分數。<br>每關初始 1,500 分，第二關重新計算。<br>提示分三階段：−2／−5／−8，每階段都要確認<br>AI 計時：3 分鐘內 −5，每多 3 分鐘再 −5<br>每格三題共用計時，切換 AI 不另扣分<br>事件格不可使用 AI 與提示`)}
-    </div>
+    <div class="rule-grid">${RULES.map(([title, body], i) => ruleCard(i + 1, title, body()))}</div>
     <div class="panel-foot"><span></span>${foot}</div>
   </div>`;
 }
