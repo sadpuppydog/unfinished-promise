@@ -786,4 +786,4 @@ function recordAsk(st, c, model) {
   return c.aiAsk[c.q][model];
 }
 
-module.exports = { act, view, aiContext, recordAsk, runSummary, GameError, newRun, createPerfectRun, createExploreRun, CELL, LINES, isTester };
+module.exports = { currentRun, act, view, aiContext, recordAsk, runSummary, GameError, newRun, createPerfectRun, createExploreRun, CELL, LINES, isTester };

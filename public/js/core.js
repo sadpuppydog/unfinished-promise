@@ -58,7 +58,44 @@ export async function tryAct(type, extra) {
 
 // ---------- 畫面 ----------
 const root = () => document.getElementById('stage');
+
+// ---------- 行為紀錄（送到 /api/log，後台依格子整理）----------
+const logQ = [];
+let logTimer = null;
+let viewAt = Date.now();
+// 目前所在的格子與題號（一般格作答、AI、事件格）
+function where() {
+  const n = app.screen && app.screen.name;
+  if ((n === 'question' || n === 'aiChat') && app.local.q) return { cell: app.local.q.cell, q: app.local.q.q };
+  const st = app.state && app.state.stage;
+  if (st && st.event && /^event/.test(n || '')) return { cell: st.event.cell, q: st.event.q };
+  if (n === 'review' && app.screen.params) return { cell: app.screen.params.id };
+  return {};
+}
+export function track(t, data = {}) {
+  if (!app.state || !app.state.user) return;
+  logQ.push({ t, at: Date.now(), s: app.screen && app.screen.name, ...where(), ...data });
+  clearTimeout(logTimer);
+  logTimer = setTimeout(flushLog, logQ.length >= 30 ? 0 : 4000);
+}
+export function flushLog(beacon) {
+  clearTimeout(logTimer);
+  if (!logQ.length) return Promise.resolve();
+  const body = JSON.stringify({ events: logQ.splice(0) });
+  if (beacon && navigator.sendBeacon) { navigator.sendBeacon('/api/log', new Blob([body], { type: 'application/json' })); return; }
+  return fetch('/api/log', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true }).catch(() => {});
+}
+function leaveView() {
+  if (app.screen) track('view', { s: app.screen.name, ms: Date.now() - viewAt });
+  viewAt = Date.now();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { leaveView(); flushLog(true); } else viewAt = Date.now();
+});
+const btnText = (el) => ((el.innerText || '').split('\n').map((x) => x.trim()).find(Boolean) || el.getAttribute('aria-label') || '').slice(0, 40);
+
 export function go(name, params = {}) {
+  leaveView();
   closeModal(true);
   if (app.screen && screens[app.screen.name] && screens[app.screen.name].leave) screens[app.screen.name].leave();
   app.screen = { name, params };
@@ -82,9 +119,12 @@ export const CT = () => app.content;
 // 事件委派：data-on="名稱" data-arg="參數"
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-on]');
-  if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+  if (!el) return;
   const name = el.dataset.on;
   const modalEl = el.closest('.modal-layer');
+  const dis = el.disabled || el.getAttribute('aria-disabled') === 'true' || el.classList.contains('disabled') || el.classList.contains('locked');
+  track('click', { on: name, arg: el.dataset.arg, txt: btnText(el), m: modalEl ? modalTitle(modalEl) : undefined, dis: dis ? 1 : undefined });
+  if (el.disabled || el.getAttribute('aria-disabled') === 'true') return;
   const handlers = modalEl && modalState.handlers ? modalState.handlers : (screens[app.screen?.name]?.on || {});
   const fn = handlers[name] || globalHandlers[name];
   if (fn) { ev.preventDefault(); fn(el.dataset.arg, el, ev); }
@@ -102,11 +142,16 @@ export function modal(content, { handlers = {}, onClose, cls = '', dismiss = tru
   layer.innerHTML = `<div class="modal ${cls}" role="dialog" aria-modal="true">${render(content)}</div>`;
   if (dismiss) layer.addEventListener('mousedown', (e) => { if (e.target === layer) closeModal(); });
   root().appendChild(layer);
+  track('modal', { m: modalTitle(layer), title: cls });
   modalState.handlers = { ...globalHandlers, ...handlers };
   modalState.onClose = onClose;
   const f = layer.querySelector('[autofocus], .btn-primary, button');
   if (f) f.focus({ preventScroll: true });
   return layer;
+}
+function modalTitle(layer) {
+  const h = layer.querySelector('h1, h2, h3, h4, .pop-title, .clue-title');
+  return (h ? h.innerText : layer.innerText).replace(/\s+/g, ' ').trim().slice(0, 40);
 }
 export function closeModal(silent) {
   const m = document.querySelector('.modal-layer');
