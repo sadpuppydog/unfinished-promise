@@ -11,6 +11,8 @@ loadEnv(path.join(__dirname, '..', '.env')); // 必須在載入 db 之前（DATA
 const db = require('./db');
 const game = require('./game');
 const ai = require('./ai');
+const log = require('./log');
+const report = require('./report');
 const C = require('./content');
 
 const PORT = Number(process.env.PORT || 8080);
@@ -78,11 +80,14 @@ function pruneGuestData() {
   const now = Date.now();
   for (const [token, session] of Object.entries(db.data.sessions)) if (session.exp < now) delete db.data.sessions[token];
   const active = new Set(Object.values(db.data.sessions).map((session) => session.userId));
+  const gone = new Set();
   for (const [id, user] of Object.entries(db.data.users)) {
     if (!user.guest || active.has(id) || now - user.createdAt < 864e5) continue;
     for (const runId of user.runs || []) delete db.data.runs[runId];
     delete db.data.users[id];
+    gone.add(id);
   }
+  if (gone.size && db.data.events) db.data.events = db.data.events.filter((e) => !gone.has(e.uid)); // 訪客的行為紀錄一起清掉
 }
 function createGuestUser(mode) {
   pruneGuestData();
@@ -139,6 +144,7 @@ const routes = {
       attempts.get(sid.toLowerCase()).push(Date.now());
       return send(res, 401, { error: 'invalid', message: '學號或密碼錯誤' });
     }
+    log.simple(user, user.currentRun && db.data.runs[user.currentRun], 'login');
     startSession(req, res, user);
   },
   'POST /api/guest-login': async (req, res, body) => {
@@ -148,11 +154,25 @@ const routes = {
     startSession(req, res, user, 12 * 60 * 60);
   },
   'POST /api/logout': async (req, res) => {
-    const t = cookies(req).up_session; if (t) { delete db.data.sessions[t]; db.save(); }
+    const t = cookies(req).up_session;
+    const lu = t && db.data.sessions[t] && db.data.users[db.data.sessions[t].userId];
+    if (lu) log.simple(lu, lu.currentRun && db.data.runs[lu.currentRun], 'logout');
+    if (t) { delete db.data.sessions[t]; db.save(); }
     send(res, 200, { ok: true }, { 'set-cookie': 'up_session=; Path=/; Max-Age=0' });
   },
   'GET /api/state': async (req, res, body, user) => send(res, 200, { state: game.view(user) }),
-  'POST /api/action': async (req, res, body, user) => send(res, 200, game.act(user, body)),
+  'POST /api/action': async (req, res, body, user) => {
+    const run = game.currentRun(user); const ctx = log.actionContext(run, body);
+    let out;
+    try { out = game.act(user, body); } catch (e) { if (e instanceof game.GameError) log.action(user, run, ctx, body, null, e); throw e; }
+    log.action(user, run, ctx, body, out && out.result, null);
+    send(res, 200, out);
+  },
+  // 只發生在畫面上的行為（點擊、彈出框、停留時間），前端批次送來
+  'POST /api/log': async (req, res, body, user) => {
+    const n = log.ui(user, game.currentRun(user), body.events);
+    send(res, 200, { ok: true, n });
+  },
   'GET /api/content': async (req, res) => send(res, 200, publicContent()),
   'GET /api/media': async (req, res) => {
     const has = (n) => fs.existsSync(path.join(MEDIA, n + '.mp4'));
@@ -172,6 +192,7 @@ const routes = {
       at: Date.now(), userId: user.id, sid: user.sid, run: ctx.run.id, stage: ctx.st.no, cell: ctx.meta.id, q: ctx.q + 1,
       model, kind, text, reply: out.reply, offline: out.offline,
     });
+    log.simple(user, ctx.run, 'ai_ask', { model, modelName: ai.MODELS[model] && ai.MODELS[model].model(), kind, len: text.length, offline: !!out.offline, n: asks }, { cell: ctx.meta.id, q: ctx.q });
     db.save();
     send(res, 200, { reply: out.reply, offline: out.offline, asks, kindLabel: ai.KIND_LABEL[kind] });
   },
@@ -232,6 +253,7 @@ const routes = {
   'POST /api/admin/delete': async (req, res, body) => {
     const u = findUserBySid(body.sid); if (!u) return send(res, 404, { message: '找不到學號' });
     for (const r of u.runs || []) delete db.data.runs[r];
+    db.data.events = (db.data.events || []).filter((e) => e.uid !== u.id);
     for (const [t, s] of Object.entries(db.data.sessions)) if (s.userId === u.id) delete db.data.sessions[t];
     delete db.data.users[u.id]; db.save(); send(res, 200, { ok: true });
   },
@@ -251,6 +273,15 @@ const routes = {
     }
     sendCsv(res, 'records.csv', rows);
   },
+  // 單一學生：每輪、每關、25 格的行為紀錄
+  'GET /api/admin/report': async (req, res) => {
+    const sid = new URL(req.url, 'http://x').searchParams.get('sid');
+    const u = findUserBySid(sid); if (!u) return send(res, 404, { message: '找不到學號' });
+    send(res, 200, report.userReport(u));
+  },
+  'GET /api/admin/export/events.csv': async (req, res) => sendCsv(res, 'events.csv', report.eventsCsv()),
+  'GET /api/admin/export/cells.csv': async (req, res) => sendCsv(res, 'cells.csv', report.cellsCsv()),
+  'GET /api/admin/export/behaviors.csv': async (req, res) => sendCsv(res, 'behaviors.csv', report.behaviorsCsv()),
   'GET /api/admin/export/ai-logs.csv': async (req, res) => {
     const rows = [['時間', '學號', '關卡', '格子', '題號', 'AI', '類型', '提問', '回覆', '離線回覆']];
     for (const l of db.data.aiLogs) rows.push([new Date(l.at).toISOString(), l.sid, l.stage, l.cell, l.q, l.model, ai.KIND_LABEL[l.kind] || l.kind, l.text, l.reply, l.offline ? '是' : '']);

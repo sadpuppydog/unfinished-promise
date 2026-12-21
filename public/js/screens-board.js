@@ -591,7 +591,7 @@ register({
         <div class="shop-body">
           <div class="shop-list panel">${items.map((it) => {
             const off = st.coins < it.price;
-            return html`<button class="item-card ${sel.id === it.id ? 'on' : ''} ${off ? 'off' : ''}" ${off ? 'disabled' : ''} data-on="pick" data-arg="${it.id}">
+            return html`<button class="item-card ${sel.id === it.id ? 'on' : ''} ${off ? 'off' : ''}" ${off ? html`aria-disabled="true"` : ''} data-on="pick" data-arg="${it.id}">
               <div class="ic-img"><img src="/assets/${it.img}" alt=""></div>
               <b>${it.name}</b><small>${it.short}</small>
               <dl><dt>效果</dt><dd>${it.effect}</dd><dt>適用事件</dt><dd>${it.events.length === 1 ? html`<span class="chip">事件 1 限時挑戰</span>` : it.events.map((e) => html`<span class="chip">事件 ${e}</span>`)}</dd></dl>
@@ -604,7 +604,7 @@ register({
             <dl class="kv"><dt>價格</dt><dd>${sel.price} 金幣</dd><dt>${enough ? '購買後剩餘' : '目前金幣'}</dt><dd>${enough ? st.coins - sel.price : st.coins} 金幣</dd></dl>
             <div class="shop-circle"><img src="/assets/${sel.img}" alt=""></div>
             <p class="tiny center">適用：${sel.events.length === 1 ? '事件 1 限時挑戰' : sel.events.map((e) => `事件 ${e}`).join('・')}<br>購買後放入背包，在事件挑戰中點選使用</p>
-            <button class="btn ${enough ? 'btn-primary' : 'btn-locked'} btn-lg btn-block" data-on="buy" ${enough ? '' : 'disabled'}>${enough ? '購買並放入背包' : '金幣不足，無法購買'}</button>
+            <button class="btn ${enough ? 'btn-primary' : 'btn-locked'} btn-lg btn-block" data-on="buy" ${enough ? '' : html`aria-disabled="true"`}>${enough ? '購買並放入背包' : '金幣不足，無法購買'}</button>
           </aside>
         </div></div>`;
     },

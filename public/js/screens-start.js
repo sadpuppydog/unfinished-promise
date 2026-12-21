@@ -1,5 +1,5 @@
 // 登入、首頁、開場影片、規則、選擇線索、第二關開始、最終結算、學習紀錄
-import { app, register, html, nl, fmt, icon, brand, go, api, act, tryAct, popup, confirmBox, modal, closeModal, S, CT, stars, starCount, photo, isTester } from './core.js';
+import { app, register, html, nl, fmt, icon, brand, go, api, act, tryAct, popup, confirmBox, modal, closeModal, S, CT, stars, starCount, photo, isTester , track, flushLog } from './core.js';
 import { playerHTML, mountPlayer } from './video.js';
 
 let stopPlayer = () => {};
@@ -122,7 +122,7 @@ register({
         </div>`;
     },
     on: {
-      logout: async () => { await api('/api/logout', {}); app.state = null; go('login'); import('./devtools.js').then((m) => m.renderDev()); },
+      logout: async () => { await flushLog(); await api('/api/logout', {}); app.state = null; go('login'); import('./devtools.js').then((m) => m.renderDev()); },
       startIntro: () => go('intro', { first: !app.state.run.introWatched }),
       rewatch: () => go('intro', { review: true }),
       replay: () => confirmBox({
@@ -356,7 +356,7 @@ function stageCard(no, st, locked, isNext) {
   let badge; let btn;
   if (locked) {
     badge = html`${icon('lock')} ${no === 1 ? '看完影片與規則後開放' : '完成第一關後解鎖'}`;
-    btn = html`<button class="btn btn-locked btn-block" disabled>${icon('lock')} 尚未開放</button>`;
+    btn = html`<button class="btn btn-locked btn-block" aria-disabled="true" data-on="locked" data-arg="${no}">${icon('lock')} 尚未開放</button>`;
   } else if (settled) {
     badge = '✓ 已完成';
     btn = html`<button class="btn btn-outline btn-block" data-on="review" data-arg="${no}">回顧第${NO[no]}關結果 ›</button>`;

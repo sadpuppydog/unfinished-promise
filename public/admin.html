@@ -26,6 +26,42 @@
   .muted { color: #7d7891; font-size: 13px; }
   .pill { display: inline-block; background: #e5ddcf; border-radius: 99px; padding: 1px 8px; font-size: 12px; margin: 1px; }
   #login { max-width: 420px; margin: 80px auto; }
+  /* 學生行為紀錄 */
+  .det-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .det-head h2 { margin: 0; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs button { background: #fff; color: var(--ink); border: 1.5px solid var(--line); font-weight: 600; }
+  .tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .det-body { display: grid; grid-template-columns: minmax(420px, 520px) 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 980px) { .det-body { grid-template-columns: 1fr; } }
+  .grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .gc { background: #fff; border: 1.5px solid var(--line); border-radius: 6px; padding: 6px 7px; min-height: 86px; cursor: pointer; text-align: left; color: inherit; font: inherit; font-weight: 400; display: flex; flex-direction: column; gap: 2px; }
+  .gc:hover { border-color: var(--ink); }
+  .gc.sel { outline: 3px solid var(--ink); outline-offset: 1px; }
+  .gc .id { font-size: 11px; color: #7d7891; display: flex; justify-content: space-between; }
+  .gc b { font-size: 14px; line-height: 1.2; }
+  .gc small { font-size: 11px; color: #5d5878; line-height: 1.35; }
+  .gc.done { background: #e6eef7; border-color: #8fa7c4; } .gc.fail { background: #f6e1d6; border-color: #d59a7b; }
+  .gc.progress { background: #fbf4dc; border-color: #d8c27a; } .gc.skipped { background: #ebe8e2; }
+  .lg.done { background: #e6eef7; } .lg.fail { background: #f6e1d6; } .lg.progress { background: #fbf4dc; } .lg.skipped { background: #ebe8e2; }
+  .gc.event b::before { content: '◆ '; color: #a0742d; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; margin-top: 8px; color: #5d5878; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid #aaa; vertical-align: -2px; margin-right: 3px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 8px; font-size: 16px; }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 14px; margin: 0 0 10px; }
+  .kv dt { color: #7d7891; } .kv dd { margin: 0; }
+  .path { font-size: 13px; line-height: 1.7; }
+  .path span { display: inline-block; background: #eee8dc; border-radius: 4px; padding: 0 6px; margin: 1px 0; }
+  .path span.ok { background: #dbe6f3; } .path span.ng { background: #f3d8c9; }
+  .tl { max-height: 360px; overflow: auto; font-size: 13px; border-top: 1px solid var(--line); margin-top: 8px; }
+  .tl div { padding: 3px 0; border-bottom: 1px dashed #e2dbcd; display: flex; gap: 10px; }
+  .tl time { color: #7d7891; flex: none; width: 64px; font-variant-numeric: tabular-nums; }
+  .tl .ui { color: #5d5878; }
+  .lsa { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 18px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: var(--ink); border-radius: 99px; padding: 1px 8px; margin-right: 6px; }
+  table.small td, table.small th { padding: 5px 8px; font-size: 13px; }
+  details summary { cursor: pointer; font-weight: 700; margin: 10px 0; }
 </style>
 </head>
 <body>
@@ -48,9 +84,11 @@
   </section>
   <section>
     <div class="row" style="justify-content:space-between"><h2>學生與學習紀錄（<span id="count">0</span> 人）</h2>
-      <div class="row"><button class="ghost" data-csv="records.csv">下載學習紀錄 CSV</button><button class="ghost" data-csv="ai-logs.csv">下載 AI 提問紀錄 CSV</button><button class="ghost" data-csv="review-notes.csv">下載修改意見 CSV</button><button class="ghost" id="reload">重新整理</button></div></div>
+      <div class="row"><button class="ghost" data-csv="records.csv">下載學習紀錄 CSV</button><button class="ghost" data-csv="ai-logs.csv">下載 AI 提問紀錄 CSV</button><button class="ghost" data-csv="review-notes.csv">下載修改意見 CSV</button><button class="ghost" data-csv="cells.csv">下載 25 格紀錄 CSV</button><button class="ghost" data-csv="behaviors.csv">下載行為與成效清單 CSV</button><button class="ghost" data-csv="events.csv">下載逐筆行為紀錄 CSV</button><button class="ghost" id="reload">重新整理</button></div></div>
+    <p class="muted">按「查看紀錄」可看該學生每一輪、每一關的 25 格紀錄（LSA 1–8）。CSV 不含訪客帳號。</p>
     <table><thead><tr><th>學號</th><th>名稱</th><th>最近登入</th><th>各輪成績（學習分數／遊戲分數・星級）</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table>
   </section>
+  <section id="detail" hidden></section>
 </main>
 
 <script>
@@ -74,7 +112,7 @@ async function load() {
     $('#rows').innerHTML = d.users.map((u) => `<tr>
       <td>${esc(u.sid)}</td><td>${esc(u.name)}</td><td>${u.lastLogin ? new Date(u.lastLogin).toLocaleString() : '—'}</td>
       <td>${u.runs.map((r) => `<div>第 ${r.round} 輪：${r.stages.map((s) => s ? `第${s.no}關 ${s.learning}／${s.gameScore ?? '—'}${s.settled ? '' : '（進行中）'}` : '').filter(Boolean).join('・')}${r.finishedAt ? ` <span class="pill">${'★'.repeat(r.stars)}</span>` : ''}</div>`).join('') || '<span class="muted">尚未遊玩</span>'}</td>
-      <td class="row"><label class="muted"><input type="checkbox" data-tester="${esc(u.sid)}" ${u.tester ? 'checked' : ''}> 全開模式</label><button class="ghost" data-pw="${esc(u.sid)}">重設密碼</button><button class="danger" data-del="${esc(u.sid)}">刪除</button></td></tr>`).join('');
+      <td class="row"><button data-rep="${esc(u.sid)}">查看紀錄</button><label class="muted"><input type="checkbox" data-tester="${esc(u.sid)}" ${u.tester ? 'checked' : ''}> 全開模式</label><button class="ghost" data-pw="${esc(u.sid)}">重設密碼</button><button class="danger" data-del="${esc(u.sid)}">刪除</button></td></tr>`).join('');
   } catch (e) {
     $('#login').hidden = false; $('#app').hidden = true;
     if (KEY) $('#loginMsg').textContent = e.message;
@@ -104,6 +142,100 @@ document.addEventListener('click', async (e) => {
   if (del && confirm(`確定刪除 ${del} 與他的所有紀錄？此動作無法復原。`)) { await call('/api/admin/delete', { sid: del }); load(); }
   if (csv) { const b = await call('/api/admin/export/' + csv); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = csv; a.click(); }
 });
+// ---------- 學生行為紀錄（每一格分開記錄） ----------
+const DET = { rep: null, run: 0, stage: 1, cell: null, showViews: false };
+const t2 = (at) => new Date(at).toLocaleTimeString('zh-TW', { hour12: false });
+const dt = (at) => (at ? new Date(at).toLocaleString('zh-TW', { hour12: false }) : '—');
+async function openReport(sid) {
+  DET.rep = await call('/api/admin/report?sid=' + encodeURIComponent(sid));
+  DET.run = Math.max(0, DET.rep.runs.length - 1); DET.stage = 1; DET.cell = null;
+  renderDetail();
+  $('#detail').scrollIntoView({ behavior: 'smooth' });
+}
+function pathHTML(p) {
+  return `<div class="path">${p.map((x) => `<span class="${/答對|正確/.test(x) ? 'ok' : /答錯|錯誤|逾時/.test(x) ? 'ng' : ''}">${esc(x)}</span>`).join(' → ') || '<span class="muted">—</span>'}</div>`;
+}
+function cellDetail(c) {
+  if (!c) return '<div class="card"><p class="muted">點左邊任一格，查看這一格的紀錄。</p></div>';
+  const head = `<h3>${esc(c.id)}・${esc(c.zh)} ${esc(c.en)} <span class="pill">${esc(c.statusLabel)}</span></h3>
+    <dl class="kv"><dt>挑戰順序</dt><dd>${c.order ? '第 ' + c.order + ' 格' : '未進入'}</dd>
+    <dt>進入前一格結果（LSA 7）</dt><dd>${esc(c.prevResult) || '—'}${c.failStreakBefore ? `（之前連續失敗 ${c.failStreakBefore} 格）` : ''}</dd>
+    <dt>進入次數</dt><dd>${c.opens}</dd>
+    <dt>返回盤面（LSA 2）</dt><dd>${c.leaves} 次${c.returns.map((r, i) => `<br>第 ${i + 1} 次離開：${r.returned ? (r.between.length ? `先挑戰 ${r.between.join('、')} 再回來` : '直接回來') : (r.between.length ? `之後挑戰 ${r.between.join('、')}，` : '') + '未再返回'}`).join('')}</dd>
+    <dt>點已失敗的這格</dt><dd>${c.failedClicks || 0} 次</dd>
+    <dt>停留時間</dt><dd>${c.sec} 秒</dd>
+    <dt>第一次／最後</dt><dd>${dt(c.firstAt)}／${dt(c.lastAt)}</dd></dl>`;
+  let body = '';
+  if (c.kind === 'normal') {
+    body = `<table class="small"><thead><tr><th>題</th><th>題型</th><th>結果</th><th>作答方式（LSA 1）</th><th>提示</th><th>AI（LSA 3）</th><th>改選</th><th>秒數</th></tr></thead><tbody>
+      ${c.qs.map((q) => `<tr><td>Q${q.q}</td><td>${q.type}</td><td>${esc(q.result) || '—'}</td><td>${esc(q.strategy) || '—'}</td>
+        <td>${q.hintMax ? `到第 ${q.hintMax} 階段${q.hintReviews ? `・重看 ${q.hintReviews}` : ''}` : '—'}</td>
+        <td>${q.aiOpens ? `${esc(q.aiModels.join('、'))}${q.aiModelNames.length ? `<br><small class="muted">${esc(q.aiModelNames.join('、'))}</small>` : ''}<br>開 ${q.aiOpens}・問 ${q.aiAsks}${q.aiSwitch ? `・換 ${q.aiSwitch}` : ''}・${q.aiSec} 秒（${q.aiBlocks} 區間，扣 ${q.aiCost}）` : '—'}</td>
+        <td>${q.selChanges || 0}${q.emptySubmit ? `<br><small>未選就送出 ${q.emptySubmit}</small>` : ''}</td><td>${q.sec ?? '—'}</td></tr>
+        <tr><td></td><td colspan="7">${pathHTML(q.path)}</td></tr>`).join('')}</tbody></table>`;
+  } else {
+    const E = c.event;
+    body = `<dl class="kv"><dt>查看事件說明</dt><dd>${E.introViews} 次</dd><dt>接受／拒絕</dt><dd>${E.accept}／${E.refuse}</dd>
+      <dt>準備時進商店（LSA 5）</dt><dd>${E.shopFromPrep} 次</dd><dt>正式開始</dt><dd>${E.started} 次</dd>
+      <dt>事件結果</dt><dd>${esc(E.outcome) || '—'}${E.coinChange != null ? `（金幣 ${E.coinChange > 0 ? '+' : ''}${E.coinChange}）` : ''}</dd></dl>
+      <table class="small"><thead><tr><th>題</th><th>使用道具（LSA 6，依順序）</th><th>結果</th><th>改選</th></tr></thead><tbody>
+      ${E.qs.map((q) => `<tr><td>Q${q.q}</td><td>${esc(q.items.join(' → ')) || '不使用道具'}</td><td>${esc(q.result) || '—'}</td><td>${q.selChanges || 0}</td></tr>`).join('')}</tbody></table>`;
+  }
+  const tl = `<details open><summary>這一格的所有行為（${c.timeline.length} 筆）</summary><div class="tl">${c.timeline.map((e) => `<div class="${e.src}"><time>${t2(e.at)}</time><span>${e.q != null ? `Q${e.q + 1}・` : ''}${esc(e.text)}</span></div>`).join('') || '<p class="muted">沒有紀錄</p>'}</div></details>`;
+  return `<div class="card">${head}${body}${tl}</div>`;
+}
+function renderDetail() {
+  const R = DET.rep; const el = $('#detail'); el.hidden = false;
+  const run = R.runs[DET.run];
+  const S = run && run.stages[DET.stage];
+  const head = `<div class="det-head"><h2>${esc(R.sid)}・${esc(R.name)} 的行為紀錄</h2><span class="muted">登入 ${R.logins} 次・登出 ${R.logouts} 次</span>
+    <span class="sp" style="flex:1"></span><button class="ghost" data-close>關閉</button></div>
+    ${R.runs.length ? `<div class="tabs">${R.runs.map((r, i) => `<button class="${i === DET.run ? 'on' : ''}" data-run="${i}">第 ${r.round} 輪</button>`).join('')}
+    <span style="width:16px"></span>${[1, 2].map((no) => `<button class="${no === DET.stage ? 'on' : ''}" data-stage="${no}" ${run && run.stages[no] ? '' : 'disabled'}>第 ${no} 關</button>`).join('')}</div>` : ''}`;
+  if (!S) { el.innerHTML = head + '<p class="muted">這一關還沒有紀錄。</p>'; return; }
+  const cells = Object.values(S.cells);
+  const grid = `<div><div class="grid5">${cells.map((c) => {
+    const sub = c.kind === 'normal'
+      ? c.qs.filter((q) => q.reached).map((q) => `Q${q.q}${q.result === '答對' ? '✓' : q.result === '答錯' ? '✗' : '…'}${q.hintMax ? '提' : ''}${q.aiOpens ? 'AI' : ''}`).join(' ')
+      : (c.event.itemsUsed.length ? '道具 ' + c.event.itemsUsed.length : '');
+    return `<button class="gc ${c.status} ${c.kind} ${DET.cell === c.id ? 'sel' : ''}" data-cell="${c.id}">
+      <span class="id"><span>${c.id}</span><span>${c.order ? '#' + c.order : ''}</span></span><b>${esc(c.zh)}</b>
+      <small>${esc(c.statusLabel)}${c.opens > 1 ? `・進 ${c.opens}` : ''}${c.leaves ? `・離 ${c.leaves}` : ''}</small><small>${sub}</small></button>`;
+  }).join('')}</div>
+  <div class="legend"><span><i class="lg done"></i>完成</span><span><i class="lg fail"></i>失敗</span><span><i class="lg progress"></i>作答中</span><span><i class="lg skipped"></i>拒絕事件</span><span>#數字＝挑戰順序・✓✗＝各題結果・提＝用提示・AI＝用 AI</span></div></div>`;
+  const G = S.general;
+  const lsa = `<div class="lsa">
+    <div class="card"><h3><span class="tag">LSA 4</span>規則與線索數量</h3><dl class="kv">
+      <dt>點開規則（依順序）</dt><dd>${esc(G.lsa4.ruleOpens.join(' → ')) || '沒有點開'}</dd>
+      <dt>各項次數</dt><dd>${G.lsa4.ruleCount.map((r) => `${esc(r.title)}：${r.n}`).join('<br>')}</dd>
+      <dt>評分標準</dt><dd>${G.lsa4.scoringViews} 次</dd><dt>遊戲中看規則</dt><dd>${G.lsa4.inGameRules} 次</dd>
+      <dt>選擇線索數量</dt><dd>${G.lsa4.clueCount ?? '—'}</dd></dl></div>
+    <div class="card"><h3><span class="tag">LSA 5</span>金幣與商店</h3><dl class="kv">
+      <dt>進入商店</dt><dd>盤面 ${G.lsa5.shopFrom.board}・事件準備 ${G.lsa5.shopFrom.eventPrep}・背包 ${G.lsa5.shopFrom.bag}</dd>
+      <dt>購買</dt><dd>${Object.entries(G.lsa5.buys).map(([k, v]) => `${esc(k)} ×${v}`).join('、')}</dd>
+      <dt>點反灰道具／金幣不足</dt><dd>${G.lsa5.greyClicks}／${G.lsa5.coinsLow}</dd></dl>
+      <details><summary>商店操作順序</summary>${pathHTML(G.lsa5.seq)}</details></div>
+    <div class="card"><h3><span class="tag">LSA 8</span>推理</h3><dl class="kv"><dt>結果</dt><dd>${G.lsa8.choice ? `選 ${G.lsa8.choice}・${G.lsa8.correct ? '正確' : '錯誤'}` : '未推理'}</dd></dl>${pathHTML(G.lsa8.path)}</div>
+  </div>`;
+  const tables = `<div class="lsa">
+    <div class="card"><h3>行為與成效清單</h3><table class="small"><tbody>${G.behaviors.map(([cat, n, v]) => `<tr><td class="muted">${esc(cat)}</td><td>${esc(n)}</td><td>${esc(v)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="card"><h3>成效</h3><table class="small"><tbody>${G.outcomes.map(([n, v]) => `<tr><td>${esc(n)}</td><td>${v == null || v === '' ? '—' : esc(v)}${/正確率|成功率/.test(n) && v != null && v !== '' ? '%' : ''}</td></tr>`).join('')}</tbody></table>
+      <h3 style="margin-top:16px">各頁面停留（秒）</h3><table class="small"><tbody>${Object.entries(G.dwell).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('') || '<tr><td class="muted">—</td></tr>'}</tbody></table></div></div>
+    <details><summary>本關全部行為（依時間，${S.timeline.length} 筆）</summary><label class="muted"><input type="checkbox" data-views ${DET.showViews ? 'checked' : ''}> 顯示頁面停留</label>
+    <div class="tl" style="max-height:520px">${S.timeline.filter((e) => DET.showViews || e.t !== 'view').map((e) => `<div class="${e.src}"><time>${t2(e.at)}</time><span>${e.cell ? `<b>${e.cell}</b>${e.q != null ? ` Q${e.q + 1}` : ''}・` : ''}${esc(e.text)}</span></div>`).join('')}</div></details>`;
+  el.innerHTML = head + `<div class="det-body">${grid}<div id="cellBox">${cellDetail(DET.cell && S.cells[DET.cell])}</div></div>` + lsa + tables;
+}
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-rep],[data-run],[data-stage],[data-cell],[data-close]');
+  if (!t) return;
+  if (t.dataset.rep) { try { await openReport(t.dataset.rep); } catch (err) { alert(err.message); } return; }
+  if (t.dataset.close != null) { $('#detail').hidden = true; return; }
+  if (t.dataset.run) { DET.run = Number(t.dataset.run); DET.cell = null; }
+  if (t.dataset.stage) DET.stage = Number(t.dataset.stage);
+  if (t.dataset.cell) DET.cell = t.dataset.cell;
+  renderDetail();
+});
+document.addEventListener('change', (e) => { if (e.target.dataset.views != null) { DET.showViews = e.target.checked; renderDetail(); } });
 if (KEY) load();
 </script>
 </body>
